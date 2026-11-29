@@ -15,6 +15,10 @@ export function fromBase64Url(text: string): Uint8Array {
   return Uint8Array.from(bin, (c) => c.charCodeAt(0));
 }
 
+// A playground config is a few kB; a link that inflates past this is refused
+// before it can fill the tab's memory.
+const MAX_BYTES = 1_000_000;
+
 async function pipe(bytes: Uint8Array, stream: { readable: ReadableStream; writable: WritableStream }): Promise<Uint8Array> {
   const source = new ReadableStream<Uint8Array>({
     start(c) {
@@ -24,9 +28,15 @@ async function pipe(bytes: Uint8Array, stream: { readable: ReadableStream; writa
   });
   const reader = source.pipeThrough(stream as any).getReader();
   const parts: Uint8Array[] = [];
+  let size = 0;
   for (;;) {
     const { done, value } = await reader.read();
     if (done) break;
+    size += (value as Uint8Array).length;
+    if (size > MAX_BYTES) {
+      await reader.cancel();
+      throw new Error("too large");
+    }
     parts.push(value as Uint8Array);
   }
   const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
@@ -51,7 +61,7 @@ export async function encodeShare(text: string, compress = canCompress()): Promi
 // a code that doesn't decode.
 export async function decodeShare(hash: string): Promise<string | undefined> {
   const m = /^#?(code|yaml)=([A-Za-z0-9_-]*)$/.exec(hash);
-  if (!m) return undefined;
+  if (!m || m[2].length > MAX_BYTES * 2) return undefined;
   try {
     let bytes = fromBase64Url(m[2]);
     if (m[1] === "code") {

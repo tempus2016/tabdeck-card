@@ -22,11 +22,11 @@
     "i18n:check": "node --experimental-strip-types --no-warnings scripts/i18n-json.mjs check"
   },
   "dependencies": {
+    "@mdi/js": "^7.4.47",
     "custom-card-helpers": "^2.2.1",
     "lit": "^3.1.0"
   },
   "devDependencies": {
-    "@mdi/js": "^7.4.47",
     "jsdom": "^31.0.1",
     "pixelmatch": "^8.0.0",
     "playwright": "^1.65.1",

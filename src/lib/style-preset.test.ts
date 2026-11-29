@@ -62,3 +62,27 @@ describe("style presets", () => {
     expect(Object.keys((fileSchema as any).properties.config.properties).sort()).toEqual(Object.keys(STYLE_PRESET_KEYS).sort());
   });
 });
+
+describe("hostile presets", () => {
+  it("refuses inherited keys such as __proto__ and constructor", () => {
+    const raw = JSON.parse('{"config":{"style":"pill","__proto__":{"styles":{"position":"fixed","background-image":"url(https://x.example/a.png)"}},"constructor":1}}');
+    const { config, errors } = readStylePreset(raw);
+    expect(errors.map((e) => e.vars?.key).sort()).toEqual(["__proto__", "constructor"]);
+    expect(Object.getPrototypeOf(config)).toBe(Object.prototype);
+    expect(config.styles).toBeUndefined();
+  });
+
+  it("only merges a preset's own styles", () => {
+    const style = Object.create({ styles: { position: "fixed" } });
+    style.style = "pill";
+    expect(applyStylePreset({ tabs: [] } as any, style).styles).toBeUndefined();
+  });
+
+  it("refuses values that can load an address", () => {
+    for (const v of ['image-set("https://x.example/t.png" 1x)', "image-set('a.png' 1x)", "-webkit-image-set(url(a.png) 1x)", "cross-fade(red, blue)", "URL (a.png)"]) {
+      expect(readStylePreset({ bar_background: v }).errors, v).toHaveLength(1);
+      expect(readStylePreset({ styles: { "--tabdeck-accent": v } }).errors, v).toHaveLength(1);
+    }
+    expect(readStylePreset({ bar_background: "linear-gradient(90deg, rgb(0 0 0 / 0.4), var(--primary-color))" }).errors).toEqual([]);
+  });
+});

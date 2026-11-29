@@ -34,12 +34,28 @@ jobs:
       - name: Check the lockfile only re-resolves the bumped packages' own trees
         # The name checks below look at what Dependabot says it bumped. The lockfile can
         # change more than that: a vitest bump can move a copy of a package vite loads too,
-        # and the cooldown in dependabot.yml does not apply to those. So the diff of
-        # package-lock.json is read, and any package path outside the bumped packages' own
+        # and the cooldown in dependabot.yml does not apply to those. So the two lockfiles
+        # are compared entry by entry, and any package outside the bumped packages' own
         # node_modules trees leaves the PR for a person.
+        #
+        # The parsed files, not the diff: an upgraded package keeps its "node_modules/x"
+        # line and changes only version, resolved and integrity under it, which a search
+        # of the diff for path lines never sees. And if either file can't be read the step
+        # fails, so nothing merges on an empty answer.
         id: lock
+        shell: bash
         run: |
-          changed=$(gh pr diff "$PR_URL" | grep -E '^[-+][[:space:]]+"node_modules/' | sed -E 's/^[-+][[:space:]]+"(node_modules\/[^"]+)".*/\1/' | sort -u || true)
+          set -euo pipefail
+          for side in base head; do
+            sha=$BASE_SHA
+            if [ "$side" = head ]; then sha=$HEAD_SHA; fi
+            gh api -H "Accept: application/vnd.github.raw" "repos/$REPO/contents/package-lock.json?ref=$sha" > "$RUNNER_TEMP/$side.json"
+          done
+          changed=$(jq -rn --slurpfile b "$RUNNER_TEMP/base.json" --slurpfile h "$RUNNER_TEMP/head.json" '
+            $b[0].packages as $B | $h[0].packages as $H
+            | [($B | keys[]), ($H | keys[])] | unique[]
+            | select(. != "")
+            | select(($B[.] | {version, resolved, integrity}?) != ($H[.] | {version, resolved, integrity}?))')
           outside=""
           for path in $changed; do
             own=false
@@ -59,7 +75,9 @@ jobs:
             echo "own_tree=true" >> "$GITHUB_OUTPUT"
           fi
         env:
-          PR_URL: ${{ github.event.pull_request.html_url }}
+          REPO: ${{ github.repository }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           NAMES: ${{ steps.meta.outputs.dependency-names }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 

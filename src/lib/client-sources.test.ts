@@ -1,12 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { notificationItems, rawText, repairItems } from "./client-sources";
-
-describe("rawText", () => {
-  it("wraps template syntax so the markdown card shows it as written", () => {
-    expect(rawText("plain")).toBe("plain");
-    expect(rawText("use {{ x }}")).toBe("{% raw %}use {{ x }}{% endraw %}");
-  });
-});
+import { notificationItems, repairItems } from "./client-sources";
 
 describe("notificationItems", () => {
   it("lists notifications newest first with a fallback title", () => {

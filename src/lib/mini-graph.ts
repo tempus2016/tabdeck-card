@@ -21,7 +21,7 @@ export function normalizeGraph(raw: any): GraphSpec | undefined {
   const entity = typeof obj?.entity === "string" ? obj.entity.trim() : "";
   if (!ENTITY_RE.test(entity)) return undefined;
   const hours = Number(obj.hours);
-  const out: GraphSpec = { entity, hours: Number.isFinite(hours) && hours > 0 ? hours : 24 };
+  const out: GraphSpec = { entity, hours: Number.isFinite(hours) && hours > 0 ? Math.min(hours, 720) : 24 };
   if (typeof obj.color === "string" && obj.color) out.color = obj.color;
   return out;
 }

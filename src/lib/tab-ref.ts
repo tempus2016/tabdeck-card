@@ -152,7 +152,10 @@ function plain(v: any): Record<string, any> | undefined {
   return v && typeof v === "object" && !Array.isArray(v) ? v : undefined;
 }
 
-const escape = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+// For markdown card content, which HA renders as a template first: braces
+// become entities too, so nothing in the message can run.
+const escape = (s: string) =>
+  s.replace(/[&<>"{}]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "{": "&#123;", "}": "&#125;" })[c]!);
 
 // The deck's raw config with every tab_ref replaced: the shared tab with the
 // local keys on top, or (on an error) a tab that says what went wrong.

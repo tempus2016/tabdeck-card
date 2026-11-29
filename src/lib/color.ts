@@ -16,11 +16,18 @@ export function isThemeColor(value: unknown): value is string {
   return typeof value === "string" && THEME_COLORS.has(value);
 }
 
+// One declaration, `prop:value`, for a style attribute, or "" when the value
+// could end it and start another (`red;position:fixed`).
+export function cssDecl(prop: string, value: string | undefined): string {
+  return typeof value === "string" && value.trim() !== "" && !/[;{}<>]/.test(value) ? `${prop}:${value}` : "";
+}
+
 // "red" → var(--red-color, red), as HA's own cards resolve theme colours;
 // anything else is CSS and passes through.
 export function cssColor(value: string | undefined): string | undefined {
   if (typeof value !== "string" || value.trim() === "") return undefined;
   const v = value.trim();
+  if (/[;{}<>]/.test(v)) return undefined;
   if (!THEME_COLORS.has(v) && !YAML_ONLY.has(v)) return v;
   return CSS_KEYWORDS.has(v) ? `var(--${v}-color, ${v})` : `var(--${v}-color)`;
 }

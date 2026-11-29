@@ -128,3 +128,10 @@ describe("rememberedIndex", () => {
     expect(rememberedIndex({ ...base, mode: "entity", entityValue: "7" })).toBeNull();
   });
 });
+
+describe("a malformed #tab= link", () => {
+  it("is no tab, not an error", () => {
+    expect(parseHashIndex("#tab=%E0", ["A", "B"])).toBeNull();
+    expect(loadInitialIndex({ mode: "url", cardKey: "k", defaultIndex: 1, tabCount: 2, hash: "#tab=%E0", tabNames: ["A", "B"] })).toBe(1);
+  });
+});

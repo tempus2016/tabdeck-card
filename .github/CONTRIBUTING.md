@@ -62,7 +62,7 @@ helper, and removes them with `--cleanup`):
 ```
 npm run build   # then copy dist/*.js to config/www/ as above
 npx playwright install chromium
-npm run test:ha -- --url http://homeassistant.local:8123 --token <long-lived token> --cleanup
+HA_TOKEN=<long-lived token> npm run test:ha -- --url http://homeassistant.local:8123 --cleanup
 ```
 
 The **HA compatibility** workflow runs the same check once a month against

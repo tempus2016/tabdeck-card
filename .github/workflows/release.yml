@@ -9,9 +9,27 @@ permissions:
   contents: read
 
 jobs:
-  # Everything that runs npm code happens here, with a read-only token. The job
-  # that can write to the repository (publish, below) runs no dependency at all,
-  # so a compromised build or test tool never holds that token.
+  # Typecheck and tests run in a job of their own. The test tooling is the part
+  # that updates unattended, so it never shares a workspace with the build: it
+  # can't change the sources or the bundler before the bundle is made and signed.
+  test:
+    name: Typecheck and test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
+      - run: npm run typecheck
+      - run: npm test
+
+  # The build runs with a read-only token. The job that can write to the
+  # repository (publish, below) runs no dependency at all, so a compromised
+  # build tool never holds that token.
   build:
     name: Build and attest
     runs-on: ubuntu-latest
@@ -25,12 +43,24 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # Full history, for the check that the tag is on main.
+          fetch-depth: 0
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         # No npm cache: a cache entry written by any branch's run would be restored into
         # the job that builds the published bundle.
         with:
           node-version: "24"
           package-manager-cache: false
+
+      - name: Tag is on main
+        # A release is built only from a commit that went through a pull request:
+        # a tag pushed on any other branch stops here.
+        run: |
+          git fetch --no-tags origin main
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::$GITHUB_REF_NAME points at a commit that is not on main."
+            exit 1
+          fi
 
       - name: Tag matches package.json version
         # package.json is the only place the version is written down in the tree;
@@ -45,8 +75,6 @@ jobs:
           fi
 
       - run: npm ci --ignore-scripts
-      - run: npm run typecheck
-      - run: npm test
       - run: npm run build
 
       - name: Extract release notes from CHANGELOG
@@ -90,7 +118,7 @@ jobs:
 
   publish:
     name: Publish release
-    needs: build
+    needs: [build, test]
     runs-on: ubuntu-latest
     permissions:
       contents: write

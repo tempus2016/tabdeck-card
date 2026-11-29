@@ -11,7 +11,8 @@ function scalar(v: unknown): string {
   if (typeof v === "boolean") return v ? "true" : "false";
   const s = String(v);
   if (s !== "" && PLAIN.test(s) && !RESERVED.test(s) && !/ $/.test(s) && !/: |:$| #/.test(s)) return s;
-  return JSON.stringify(s);
+  // JSON leaves NEL, LS and PS as they are; YAML counts them as line breaks.
+  return JSON.stringify(s).replace(/[\u0085\u2028\u2029]/g, (c) => "\\u" + c.charCodeAt(0).toString(16).padStart(4, "0"));
 }
 
 function isEmpty(v: unknown): boolean {
@@ -34,7 +35,10 @@ function block(v: unknown, indent: string): string[] {
       const k = scalar(key);
       if (val && typeof val === "object" && !isEmpty(val)) return [`${indent}${k}:`, ...block(val, indent + "  ")];
       const text =
-        typeof val === "string" && val.includes("\n")
+        // A block scalar only for text YAML reads back line for line: any other
+        // line break (\r, NEL, LS, PS) would end the block early and let the
+        // rest be read as keys, so those strings are quoted instead.
+        typeof val === "string" && val.includes("\n") && !/[\r\u0085\u2028\u2029]/.test(val) && !/^\s/.test(val)
           ? "|-\n" + val.split("\n").map((l) => (l ? indent + "  " + l : "")).join("\n")
           : isEmpty(val)
             ? Array.isArray(val) ? "[]" : "{}"

@@ -15,27 +15,44 @@ function resolvePath(item: any, token: string): any {
   return v;
 }
 
+// Item values are data (entity, device and notification text), never template
+// source. A zero-width space after each `{` that opens `{{`, `{%` or `{#`
+// keeps the text looking the same while neither the card nor a markdown card
+// built from it can run it as a template.
+export function literalText<T>(value: T): T {
+  if (typeof value === "string") return value.replace(/\{(?=[{%#])/g, "{\u200b") as T;
+  if (Array.isArray(value)) return value.map((v) => literalText(v)) as T;
+  if (value && typeof value === "object") {
+    const out: Record<string, any> = {};
+    for (const k of Object.keys(value)) out[k] = literalText((value as Record<string, any>)[k]);
+    return out as T;
+  }
+  return value;
+}
+
 // Recursively substitute `item`/`index` tokens through a value. Strings that are
 // a single whole token preserve the resolved value's type (so `entity: "{{ item }}"`
 // yields the item object/number, not its string form); embedded tokens interpolate
-// as strings. Non-string leaves pass through unchanged.
-export function substituteTokens(value: any, item: any, index: number): any {
+// as strings. Non-string leaves pass through unchanged. `literal` marks the
+// item as untrusted data: what it fills in can't be read as a template.
+export function substituteTokens(value: any, item: any, index: number, literal = false): any {
+  const safe = literal ? literalText : <T>(v: T) => v;
   if (typeof value === "string") {
     const whole = value.match(WHOLE);
     if (whole) {
       const t = whole[1];
       if (t === "index") return index;
       const resolved = resolvePath(item, t);
-      return resolved === undefined ? "" : resolved;
+      return resolved === undefined ? "" : safe(resolved);
     }
     return value.replace(TOKEN, (_m, t) =>
-      t === "index" ? String(index) : String(resolvePath(item, t) ?? ""),
+      t === "index" ? String(index) : safe(String(resolvePath(item, t) ?? "")),
     );
   }
-  if (Array.isArray(value)) return value.map((v) => substituteTokens(v, item, index));
+  if (Array.isArray(value)) return value.map((v) => substituteTokens(v, item, index, literal));
   if (value && typeof value === "object") {
     const out: Record<string, any> = {};
-    for (const k of Object.keys(value)) out[k] = substituteTokens(value[k], item, index);
+    for (const k of Object.keys(value)) out[k] = substituteTokens(value[k], item, index, literal);
     return out;
   }
   return value;
@@ -58,9 +75,9 @@ export function expandGeneratedTabs(items: any, auto: AutoTabsConfig): any[] {
   const out: any[] = [];
   items.forEach((item, index) => {
     if (tpl) {
-      out.push(substituteTokens(tpl, item, index));
+      out.push(substituteTokens(tpl, item, index, true));
     } else if (item && typeof item === "object" && !Array.isArray(item)) {
-      out.push(item);
+      out.push(literalText(item));
     }
   });
   return out;

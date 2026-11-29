@@ -31,3 +31,12 @@ describe("playground share links", () => {
     expect(await decodeShare("#code=AAAA")).toBeUndefined();
   });
 });
+
+describe("oversized share links", () => {
+  it("refuses a code that inflates past the limit", async () => {
+    const hash = await encodeShare("a".repeat(1_500_000), true);
+    expect(hash.length).toBeLessThan(10_000);
+    expect(await decodeShare("#" + hash)).toBeUndefined();
+    expect(await decodeShare("#" + (await encodeShare("a".repeat(50_000), true)))).toHaveLength(50_000);
+  });
+});

@@ -21,11 +21,8 @@ export interface RepairIssue {
   created?: string;
 }
 
-// The markdown card renders its content as a template, so text from HA
-// (a notification message) is wrapped to show braces as written.
-export function rawText(text: string): string {
-  return /\{[{%#]/.test(text) ? `{% raw %}${text}{% endraw %}` : text;
-}
+// Titles and messages are passed on as written: expandGeneratedTabs
+// (generate.ts) stops any of it being read as a template.
 
 // Newest first.
 export function notificationItems(
@@ -37,7 +34,7 @@ export function notificationItems(
     .map((n) => ({
       id: n.notification_id,
       name: n.title?.trim() || labels.untitled,
-      message: rawText(n.message ?? ""),
+      message: n.message ?? "",
       created: n.created_at ?? "",
       dismiss: labels.dismiss,
     }));
@@ -70,7 +67,7 @@ export function repairItems(
       severity: i.severity ?? "warning",
       icon: SEVERITY_ICON[i.severity ?? ""] ?? "mdi:wrench",
       name: text(i, "title") || `${i.domain}: ${(i.translation_key ?? i.issue_id).replace(/_/g, " ")}`,
-      description: rawText(text(i, "description") ?? ""),
+      description: text(i, "description") ?? "",
       open: labels.open,
     }));
 }
