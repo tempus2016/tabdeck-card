@@ -6,17 +6,19 @@
 #   https://github.com/tempus2016/tabdeck-card/wiki
 # click "Create the first page", save anything, then run this script.
 #
-# Auth: uses the PAT stored in ~/.git-credentials.
+# Auth: git's credential store (~/.git-credentials) supplies the PAT. It is
+# never put in the URL, where it would sit in the clone's config and in the
+# process list.
 set -euo pipefail
 
 REPO="tempus2016/tabdeck-card"
 SRC_DIR="$(cd "$(dirname "$0")/.." && pwd)/wiki"
-TOKEN="$(sed -nE 's#https://[^:]+:([^@]+)@github\.com#\1#p' ~/.git-credentials | head -1)"
-REMOTE="https://tempus2016:${TOKEN}@github.com/${REPO}.wiki.git"
+REMOTE="https://github.com/${REPO}.wiki.git"
 WORK="$(mktemp -d)"
+trap 'rm -rf "$WORK"' EXIT
 
 echo "Cloning wiki repo..."
-git clone "$REMOTE" "$WORK"
+git -c credential.helper=store clone "$REMOTE" "$WORK"
 
 echo "Copying wiki/ -> wiki repo (images included)..."
 # Remove tracked files (keep .git), then copy fresh — avoids an rsync dependency.
@@ -31,8 +33,6 @@ if git diff --cached --quiet; then
   echo "Wiki already up to date."
 else
   git commit -m "docs(wiki): sync from repo wiki/"
-  git push origin HEAD
+  git -c credential.helper=store push origin HEAD
   echo "Wiki synced."
 fi
-
-rm -rf "$WORK"

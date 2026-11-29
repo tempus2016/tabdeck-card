@@ -32,8 +32,21 @@ export function normalizeCountBadge(raw: any): CountBadge | undefined {
 
 export function matchesPattern(entityId: string, pattern: string): boolean {
   if (!pattern.includes("*")) return entityId === pattern;
-  const re = new RegExp("^" + pattern.split("*").map((p) => p.replace(/[.+?^${}()|[\]\\]/g, "\\$&")).join(".*") + "$");
-  return re.test(entityId);
+  // Each piece is found in turn with indexOf, so a pattern with many `*`
+  // costs a linear scan (a regex of `.*` groups can take seconds per id).
+  const parts = pattern.split("*");
+  const first = parts[0];
+  const last = parts[parts.length - 1];
+  if (entityId.length < first.length + last.length) return false;
+  if (!entityId.startsWith(first) || !entityId.endsWith(last)) return false;
+  let at = first.length;
+  const end = entityId.length - last.length;
+  for (const part of parts.slice(1, -1)) {
+    const found = entityId.indexOf(part, at);
+    if (found < 0 || found + part.length > end) return false;
+    at = found + part.length;
+  }
+  return true;
 }
 
 // The area an entity is in: its own, else its device's.
@@ -83,7 +96,8 @@ const DEVICE_KEY = "tabdeck-device";
 export function deviceId(search: string = typeof location !== "undefined" ? location.search : ""): string | undefined {
   try {
     const fromUrl = new URLSearchParams(search).get("tabdeck_device");
-    if (fromUrl) {
+    // A name, not free text: it is stored, sent in events and used as an id.
+    if (fromUrl && /^[\w.-]{1,64}$/.test(fromUrl)) {
       localStorage.setItem(DEVICE_KEY, fromUrl);
       return fromUrl;
     }

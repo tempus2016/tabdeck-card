@@ -41,10 +41,16 @@ export interface PresetError {
   vars?: Record<string, string>;
 }
 
-// A CSS value that can't break out of its declaration or fetch anything.
+// A CSS value that can't break out of its declaration or fetch anything:
+// none of the functions that take an address (image-set("https://…") loads
+// a quoted one, so refusing url( alone is not enough).
 function safeCss(v: any): boolean {
   if (typeof v === "number") return Number.isFinite(v);
-  return typeof v === "string" && v.length <= 300 && !/[;{}<>\\]|url\s*\(|@import|expression\s*\(/i.test(v);
+  return (
+    typeof v === "string" &&
+    v.length <= 300 &&
+    !/[;{}<>\\]|(^|[^\w-])(url|image-set|-webkit-image-set|image|cross-fade|element|paint|src|expression)\s*\(|@import/i.test(v)
+  );
 }
 
 function valid(rule: Rule, v: any): boolean {
@@ -70,7 +76,9 @@ export function readStylePreset(raw: any): { name?: string; config: Record<strin
   const bad = (key: string) => errors.push({ key: "style_import.error.bad_value", vars: { key } });
   for (const [k, v] of Object.entries(src)) {
     if (src === raw && ["name", "author", "description", "$schema"].includes(k)) continue;
-    const rule = STYLE_PRESET_KEYS[k];
+    // Own keys only: `__proto__` or `constructor` would otherwise find an
+    // inherited value, pass as a rule and carry unchecked options in.
+    const rule = Object.hasOwn(STYLE_PRESET_KEYS, k) ? STYLE_PRESET_KEYS[k] : undefined;
     if (!rule) {
       errors.push({ key: "style_import.error.unknown", vars: { key: k } });
       continue;
@@ -96,6 +104,6 @@ export function readStylePreset(raw: any): { name?: string; config: Record<strin
 // Merge style options into a config: top-level keys replaced, styles merged.
 export function applyStylePreset<T extends Record<string, any>>(cfg: T, style: Record<string, any>): T {
   const out: any = { ...cfg, ...style };
-  if (style.styles) out.styles = { ...(cfg.styles ?? {}), ...style.styles };
+  if (Object.hasOwn(style, "styles") && style.styles) out.styles = { ...(cfg.styles ?? {}), ...style.styles };
   return out;
 }

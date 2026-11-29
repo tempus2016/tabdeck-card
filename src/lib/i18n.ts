@@ -67,7 +67,7 @@ function candidatesFor(lang: string): string[] {
  * next time the language is asked for.
  */
 export function ensureLanguage(lang: string): Promise<void> {
-  const wanted = candidatesFor(lang).find((c) => LOADERS[c] !== undefined);
+  const wanted = candidatesFor(lang).find((c) => Object.hasOwn(LOADERS, c));
   if (!wanted) return Promise.resolve();
   const loader = LOADERS[wanted];
   if (loadedBy.get(wanted) === loader) return Promise.resolve();
@@ -96,7 +96,7 @@ export function hassLanguage(hass: any): string {
  */
 export function resolveLanguage(lang: string): string {
   void ensureLanguage(lang);
-  return candidatesFor(lang).find((c) => LANGS[c] !== undefined) ?? FALLBACK;
+  return candidatesFor(lang).find((c) => Object.hasOwn(LANGS, c)) ?? FALLBACK;
 }
 
 export function localize(lang: string, key: string, vars?: Record<string, string | number>): string {

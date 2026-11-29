@@ -211,7 +211,7 @@ The deck opens on the slot that started most recently; before the first slot, th
 
 ## Default tab per device (`default_by_device`)
 
-Give a browser a name once by opening the dashboard with `?tabdeck_device=hall-panel` in the URL; it's remembered in that browser. If [browser_mod](https://github.com/thomasloven/hass-browser_mod) is installed, its browser IDs work too.
+Give a browser a name once by opening the dashboard with `?tabdeck_device=hall-panel` in the URL; it's remembered in that browser. A name is up to 64 letters, digits, `_`, `-` or `.`; anything else in the link is ignored. If [browser_mod](https://github.com/thomasloven/hass-browser_mod) is installed, its browser IDs work too.
 
 ```yaml
 default_by_device:

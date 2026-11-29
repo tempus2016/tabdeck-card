@@ -288,3 +288,34 @@ describe("section 4 config", () => {
     expect(c.default_by_device).toEqual({ panel: "Cameras" });
   });
 });
+
+describe("count badge patterns under load", () => {
+  it("matches like a glob in every position", () => {
+    expect(matchesPattern("light.kitchen", "*")).toBe(true);
+    expect(matchesPattern("light.kitchen", "**")).toBe(true);
+    expect(matchesPattern("light.kitchen", "*kitchen")).toBe(true);
+    expect(matchesPattern("light.kitchen", "light.*.x")).toBe(false);
+    expect(matchesPattern("light.a_b_a", "light.a*a")).toBe(true);
+    expect(matchesPattern("light.a", "light.a*a")).toBe(false);
+    expect(matchesPattern("sensor.a.b+c", "sensor.a.b+*")).toBe(true);
+    expect(matchesPattern("sensorxa", "sensor.*")).toBe(false);
+    expect(matchesPattern("light.abcab", "*ab*ab")).toBe(true);
+    expect(matchesPattern("light.ab", "*ab*ab")).toBe(false);
+  });
+
+  it("stays fast on a pattern built to backtrack", () => {
+    const start = performance.now();
+    expect(matchesPattern("sensor." + "a".repeat(60), "*a*a*a*a*a*a*a*a*a*a*a*a*b")).toBe(false);
+    expect(performance.now() - start).toBeLessThan(50);
+  });
+});
+
+describe("device name from a link", () => {
+  it("ignores a name that isn't one", () => {
+    localStorage.clear();
+    expect(deviceId("?tabdeck_device=" + encodeURIComponent("{{ x }}"))).toBeUndefined();
+    expect(deviceId("?tabdeck_device=" + "a".repeat(65))).toBeUndefined();
+    expect(localStorage.getItem("tabdeck-device")).toBeNull();
+    expect(deviceId("?tabdeck_device=hall_panel.2")).toBe("hall_panel.2");
+  });
+});

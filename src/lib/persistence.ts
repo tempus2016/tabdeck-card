@@ -20,7 +20,13 @@ export function slugify(name: string): string {
 export function parseHashIndex(hash: string, tabNames: string[]): number | null {
   const m = /(?:^|[#&])tab=([^&]+)/.exec(hash || "");
   if (!m) return null;
-  const value = decodeURIComponent(m[1]);
+  let value: string;
+  try {
+    value = decodeURIComponent(m[1]);
+  } catch {
+    // A malformed escape (#tab=%E0) is no tab, not an error.
+    return null;
+  }
   const byName = tabNames.indexOf(value);
   if (byName >= 0) return byName;
   // Fall back to a case-insensitive / slug match so `#tab=living-room` works.

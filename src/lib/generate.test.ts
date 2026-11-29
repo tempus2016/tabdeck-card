@@ -90,3 +90,31 @@ describe("expandGeneratedTabs with a JSON string", () => {
     expect(expandGeneratedTabs("hello", auto)).toEqual([]);
   });
 });
+
+describe("item text is data, not template source", () => {
+  const auto: any = { tab_template: { name: "{{ item.name }}", subtitle: "{{ item.name }} {{ states('sensor.x') }}", card: { type: "markdown", content: "{{ item.message }}" } } };
+  const hostile = { name: "{{ states('alarm_control_panel.home') }}", message: "x{% endraw %}{{ 7*7 }}{%- raw -%}{# c #}" };
+
+  it("breaks every template opener an item fills in", () => {
+    const [tab] = expandGeneratedTabs([hostile], auto);
+    for (const text of [tab.name, tab.card.content]) {
+      expect(text).not.toMatch(/\{[{%#]/);
+      expect(text.replace(/\u200b/g, "")).toBe(text === tab.name ? hostile.name : hostile.message);
+    }
+  });
+
+  it("keeps the template the blueprint itself wrote", () => {
+    const [tab] = expandGeneratedTabs([hostile], auto);
+    expect(tab.subtitle.endsWith(" {{ states('sensor.x') }}")).toBe(true);
+    expect(tab.subtitle.match(/\{\{/g)).toHaveLength(1);
+  });
+
+  it("covers items used whole and items that are the tab", () => {
+    expect(JSON.stringify(expandGeneratedTabs([{ a: ["{% x %}"] }], { tab_template: { vars: "{{ item }}" } } as any))).not.toMatch(/\{[{%#]/);
+    expect(expandGeneratedTabs([{ name: "{{ 1 }}", card: {} }], { template: "x" } as any)[0].name).toBe("{\u200b{ 1 }}");
+  });
+
+  it("leaves a blueprint's own vars alone", () => {
+    expect(substituteTokens("{{ item.badge }}", { badge: "{{ states('x') }}" }, 0)).toBe("{{ states('x') }}");
+  });
+});

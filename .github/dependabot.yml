@@ -13,7 +13,7 @@ updates:
     cooldown:
       default-days: 7
 
-  # The runtime dependencies - lit and custom-card-helpers - end up in the bundle, so
+  # The runtime dependencies - lit, custom-card-helpers and @mdi/js - end up in the bundle, so
   # they are deliberately left out of the groups and each raises its own PR, which
   # nothing merges unattended.
   - package-ecosystem: "npm"
@@ -42,17 +42,14 @@ updates:
         update-types:
           - "minor"
           - "patch"
-      # Tooling only the test jobs run. Today that is vitest and jsdom.
+      # Tooling only the test jobs run, by name: a development dependency that is not
+      # listed here (the docs site, the screenshot tools) raises its own PR.
       test-tooling:
         dependency-type: "development"
-        exclude-patterns:
-          - "vite"
-          - "rolldown"
-          - "rollup"
-          - "@rollup/*"
-          - "esbuild"
-          - "terser"
-          - "typescript"
+        patterns:
+          - "vitest"
+          - "@vitest/*"
+          - "jsdom"
         update-types:
           - "minor"
           - "patch"

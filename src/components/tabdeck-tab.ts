@@ -1,7 +1,7 @@
 import { LitElement, html, css, nothing } from "lit";
 import { property } from "lit/decorators.js";
 import { defineOnce } from "../lib/define";
-import { readableText } from "../lib/color";
+import { cssDecl, readableText } from "../lib/color";
 import { reducedMotion, reducedMotionCss } from "../lib/motion";
 import type { BadgeDisplay, TabDisplay } from "../lib/config";
 
@@ -153,7 +153,7 @@ export class TabdeckTab extends LitElement {
           : nothing}
         ${this.graph
           ? html`<svg class="graph" part="graph" viewBox="0 0 44 12" aria-hidden="true"
-              ><polyline points=${this.graph} style=${this.graphColor ? `stroke:${this.graphColor}` : ""}></polyline
+              ><polyline points=${this.graph} style=${cssDecl("stroke", this.graphColor)}></polyline
             ></svg>`
           : nothing}
         ${this.extraBadges?.length
@@ -193,7 +193,7 @@ export class TabdeckTab extends LitElement {
           r="16"
           pathLength="100"
           stroke-dasharray="${Math.round(this.ring!)} 100"
-          style=${this.ringColor ? `stroke:${this.ringColor}` : ""}
+          style=${cssDecl("stroke", this.ringColor)}
         ></circle>
       </svg>
       ${glyph}
@@ -218,7 +218,7 @@ export class TabdeckTab extends LitElement {
     if (this.ringStyle !== "bar" || !this._hasRing()) return nothing;
     const pct = Math.round(this.ring!);
     return html`<span class="progress" part="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow=${pct}
-      ><span class="progress-value" style="width:${pct}%${this.ringColor ? `;background:${this.ringColor}` : ""}"></span
+      ><span class="progress-value" style="width:${pct}%;${cssDecl("background", this.ringColor)}"></span
     ></span>`;
   }
 
@@ -245,7 +245,7 @@ export class TabdeckTab extends LitElement {
   }
 
   private _renderExtra(b: ExtraBadge) {
-    const bg = b.color ? `background:${b.color}` : "";
+    const bg = cssDecl("background", b.color);
     if (this.badgeDisplay === "dot") {
       return b.icon || isActiveBadge(b.text) ? html`<span class="badge-dot" part="badge-dot" style=${bg}></span>` : nothing;
     }
@@ -262,7 +262,7 @@ export class TabdeckTab extends LitElement {
   }
 
   private _renderBadge() {
-    const bg = this.badgeColor ? `background:${this.badgeColor}` : "";
+    const bg = cssDecl("background", this.badgeColor);
     const cls = this.badgeAction ? " clickable" : "";
     if (this.badgeIcon && (this.badge === undefined || isActiveBadge(this.badge))) {
       return html`<span

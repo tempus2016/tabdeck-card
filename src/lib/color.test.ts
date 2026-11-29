@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { contrastRatio, cssColor, isThemeColor, parseRgb, readableText } from "./color";
+import { contrastRatio, cssColor, cssDecl, isThemeColor, parseRgb, readableText } from "./color";
 
 describe("theme colours (as HA's computeCssColor)", () => {
   it("maps theme colour names to their variable, with the name as fallback", () => {
@@ -45,5 +45,16 @@ describe("contrast", () => {
     expect(readableText("rgb(33, 150, 243)")).toBe("#000");
     expect(readableText("rgb(0, 0, 0)")).toBe("#fff");
     expect(readableText("not a colour")).toBeUndefined();
+  });
+});
+
+describe("values that would add a declaration", () => {
+  it("are dropped", () => {
+    expect(cssColor("red;position:fixed")).toBeUndefined();
+    expect(cssDecl("background", "red;position:fixed;inset:0")).toBe("");
+    expect(cssDecl("background", "a}b")).toBe("");
+    expect(cssDecl("background", undefined)).toBe("");
+    expect(cssDecl("stroke", "var(--red-color, red)")).toBe("stroke:var(--red-color, red)");
+    expect(cssDecl("background", "linear-gradient(90deg, #000, #fff)")).toBe("background:linear-gradient(90deg, #000, #fff)");
   });
 });

@@ -3,7 +3,7 @@ import { property, state } from "lit/decorators.js";
 import { dropIndex } from "../lib/customize";
 import { barWindow } from "../lib/bar-window";
 import { defineOnce } from "../lib/define";
-import { contrastRatio, parseRgb, readableText } from "../lib/color";
+import { contrastRatio, cssDecl, parseRgb, readableText } from "../lib/color";
 import { reducedMotion, reducedMotionCss } from "../lib/motion";
 import { cssUrl, gradientColors, imageColor, type Rgb } from "../lib/image-color";
 import type { BadgeDisplay, TabAlign, TabDisplay, TabPosition, TabStyle } from "../lib/config";
@@ -1126,7 +1126,7 @@ export class TabdeckTabbar extends LitElement {
         @scroll=${this.hiddenAlerts || this.fade ? this._onBarScroll : nothing}
         class="bar ${this.position} style-${this.tabStyle} align-${this.align} ${this.elevation ? "elevated" : ""} ${this.display === "dots" ? "dots" : ""}"
         part="bar"
-        style=${this.barBackground ? `background:${this.barBackground}` : ""}
+        style=${cssDecl("background", this.barBackground)}
       >
         <div class="indicator${animateClass}" part="indicator"></div>
         ${this.items.slice(winStart, winEnd).map(
@@ -1202,7 +1202,7 @@ export class TabdeckTabbar extends LitElement {
         ? html`<button
             class="summary-chip"
             part="summary-chip"
-            style=${this.summary.color ? `background:${this.summary.color}` : ""}
+            style=${cssDecl("background", this.summary.color)}
             @click=${() => this.dispatchEvent(new CustomEvent("tabdeck-summary", { bubbles: true, composed: true }))}
           >
             ${this.summary.icon ? html`<ha-icon icon=${this.summary.icon}></ha-icon>` : ""}<span>${this.summary.text}</span>

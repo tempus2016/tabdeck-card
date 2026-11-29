@@ -4,12 +4,15 @@
 // (tile, heading, entities) and opens its visual editor without errors.
 //
 //   node scripts/compat/ha-compat.mjs --url http://localhost:8123 --onboard
-//   node scripts/compat/ha-compat.mjs --url http://ha:8123 --token <long-lived token> [--cdp <url>] [--cleanup]
+//   HA_TOKEN=<long-lived token> node scripts/compat/ha-compat.mjs --url http://ha:8123 [--cdp <url>] [--cleanup]
 //
 // --onboard   a brand-new HA: create the owner account through the onboarding
-//             API and use its token (CI starts a fresh container).
-// --token     an existing HA. The card must already be served at
-//             /local/tabdeck-card.js (CI copies it into config/www).
+//             API and use its token (CI starts a fresh container). The account
+//             has a fixed password, so only for a throwaway instance that
+//             nothing else can reach.
+// HA_TOKEN    an existing HA (--token <token> also works, but shows in the
+//             shell history and process list). The card must already be served
+//             at /local/tabdeck-card.js (CI copies it into config/www).
 // --cleanup   remove the test dashboard and helper afterwards.
 //
 // The test dashboard is "tabdeck-compat"; an existing dashboard with that path
@@ -160,8 +163,9 @@ async function waitForHa(token, { settleMs = 8000, timeoutMs = 180000 } = {}) {
 const RELOADED = /Execution context was destroyed|navigation|Target (page, context or browser )?closed|net::ERR_/i;
 
 async function main() {
-  const token = opt("--token") ?? (args.includes("--onboard") ? await onboard() : undefined);
-  if (!token) throw new Error("Pass --token <token> or --onboard.");
+  // HA_TOKEN keeps the token out of the shell history and the process list.
+  const token = opt("--token") ?? process.env.HA_TOKEN ?? (args.includes("--onboard") ? await onboard() : undefined);
+  if (!token) throw new Error("Set HA_TOKEN (or pass --token <token>), or pass --onboard.");
   await waitForHa(token);
   const { version } = await api("/api/config", { token });
   const checks = [];
@@ -186,8 +190,10 @@ async function main() {
   const dashboards = await conn.send({ type: "lovelace/dashboards/list" });
   const existing = dashboards.find((d) => d.url_path === DASHBOARD);
   if (existing) {
+    // A dashboard that can't be read (empty, YAML mode) is not known to be
+    // this script's, so it is left alone too.
     const current = await conn.send({ type: "lovelace/config", url_path: DASHBOARD }).catch(() => null);
-    if (current && !current.tabdeck_compat) {
+    if (!current?.tabdeck_compat) {
       throw new Error(`Dashboard /${DASHBOARD} exists and wasn't made by this script; not touching it.`);
     }
   } else {
@@ -208,6 +214,8 @@ async function main() {
   page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
   await page.addInitScript(
     ({ token, url }) => {
+      // Only HA's own pages get the token, not a frame from another site.
+      if (location.origin !== new URL(url).origin) return;
       localStorage.setItem(
         "hassTokens",
         JSON.stringify({ access_token: token, token_type: "Bearer", expires_in: 315360000, hassUrl: url, clientId: url + "/", expires: Date.now() + 315360000000, refresh_token: "" }),
