@@ -31,7 +31,7 @@
     "pixelmatch": "^8.0.0",
     "playwright": "^1.65.1",
     "pngjs": "^7.0.0",
-    "terser": "^5.51.2",
+    "terser": "^5.51.4",
     "typescript": "^7.0.2",
     "vite": "^8.3.8",
     "vitepress": "2.0.0-alpha.21",
