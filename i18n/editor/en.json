@@ -401,6 +401,7 @@
   "whatsnew.dismiss": "Dismiss",
   "whatsnew.1_5_0": "Home Assistant's colour names and colour picker, text that stays readable on solid colours, six new presets, and tabs with photos, animated icons and their own font.",
   "whatsnew.1_6_0": "The editor can undo and redo, opens a tab's settings when you click it in the preview, checks your config, explains it in plain words, edits several tabs at once, suggests icons and makes tabs from your rooms.",
+  "whatsnew.1_7_0": "A #tab= link can open a tab inside a grouped tab, such as #tab=ground-floor/kitchen, and a navigate action now switches the deck on the view that's already open.",
   "editor.global.companion": "Companion entity",
   "editor.global.usage_stats": "Usage stats every",
   "editor.opt.debug.": "Off",

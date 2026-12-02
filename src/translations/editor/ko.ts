@@ -406,6 +406,7 @@ const ko: Record<string, string> = {
   "whatsnew.dismiss": "닫기",
   "whatsnew.1_5_0": "Home Assistant의 색상 이름과 색상 선택기, 단색 위에서도 읽기 쉬운 텍스트, 새 프리셋 6개, 사진·애니메이션 아이콘·전용 글꼴을 쓰는 탭.",
   "whatsnew.1_6_0": "편집기에서 실행 취소와 다시 실행이 가능하고, 미리보기에서 탭을 클릭하면 그 설정이 열리며, 구성을 확인하고 쉬운 말로 설명하고, 여러 탭을 한 번에 편집하고, 아이콘을 추천하고, 방에서 탭을 만듭니다.",
+  "whatsnew.1_7_0": "#tab= 링크로 그룹 탭 안의 탭을 열 수 있습니다(예: #tab=ground-floor/kitchen). 또한 navigate 동작이 이미 열려 있는 뷰에서도 탭을 전환합니다.",
   "editor.global.companion": "컴패니언 구성요소",
   "editor.global.usage_stats": "사용 통계 간격",
   "editor.opt.debug.": "끔",

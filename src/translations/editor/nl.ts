@@ -406,6 +406,7 @@ const nl: Record<string, string> = {
   "whatsnew.dismiss": "Sluiten",
   "whatsnew.1_5_0": "De kleurnamen en kleurkiezer van Home Assistant, tekst die leesbaar blijft op volle kleuren, zes nieuwe presets en tabs met foto's, geanimeerde pictogrammen en een eigen lettertype.",
   "whatsnew.1_6_0": "De editor kan ongedaan maken en opnieuw doen, opent de instellingen van een tab als je erop klikt in het voorbeeld, controleert je configuratie, legt die in gewone woorden uit, bewerkt meerdere tabs tegelijk, stelt pictogrammen voor en maakt tabs van je ruimtes.",
+  "whatsnew.1_7_0": "Een #tab=-link kan een tab binnen een gegroepeerde tab openen, zoals #tab=ground-floor/kitchen, en een navigate-actie wisselt de deck nu ook op de weergave die al open is.",
   "editor.global.companion": "Companion-entiteit",
   "editor.global.usage_stats": "Gebruiksstatistiek elke",
   "editor.opt.debug.": "Uit",

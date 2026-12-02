@@ -401,6 +401,7 @@
   "whatsnew.dismiss": "Schließen",
   "whatsnew.1_5_0": "Die Farbnamen und die Farbauswahl von Home Assistant, Text, der auf vollen Farben lesbar bleibt, sechs neue Presets und Tabs mit Fotos, animierten Symbolen und eigener Schrift.",
   "whatsnew.1_6_0": "Der Editor kann rückgängig machen und wiederholen, öffnet die Einstellungen eines Tabs per Klick in der Vorschau, prüft die Konfiguration, erklärt sie in einfachen Worten, bearbeitet mehrere Tabs gleichzeitig, schlägt Symbole vor und erstellt Tabs aus deinen Räumen.",
+  "whatsnew.1_7_0": "Ein #tab=-Link kann jetzt einen Tab innerhalb eines gruppierten Tabs öffnen, etwa #tab=ground-floor/kitchen, und eine Navigate-Aktion wechselt das Deck auch auf der bereits geöffneten Ansicht.",
   "editor.global.companion": "Companion-Entität",
   "editor.global.usage_stats": "Nutzungsstatistik alle",
   "editor.opt.debug.": "Aus",

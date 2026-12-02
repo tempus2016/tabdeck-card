@@ -401,6 +401,7 @@
   "whatsnew.dismiss": "Descartar",
   "whatsnew.1_5_0": "Los nombres de color y el selector de color de Home Assistant, texto que se lee bien sobre colores sólidos, seis nuevos estilos predefinidos y pestañas con fotos, iconos animados y su propia fuente.",
   "whatsnew.1_6_0": "El editor puede deshacer y rehacer, abre los ajustes de una pestaña al pulsarla en la vista previa, revisa la configuración, la explica con palabras sencillas, edita varias pestañas a la vez, sugiere iconos y crea pestañas a partir de tus estancias.",
+  "whatsnew.1_7_0": "Un enlace #tab= puede abrir una pestaña dentro de una pestaña agrupada, como #tab=ground-floor/kitchen, y una acción navigate ahora cambia el deck en la vista que ya está abierta.",
   "editor.global.companion": "Entidad Companion",
   "editor.global.usage_stats": "Estadísticas de uso cada",
   "editor.opt.debug.": "Desactivado",

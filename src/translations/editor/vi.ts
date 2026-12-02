@@ -406,6 +406,7 @@ const vi: Record<string, string> = {
   "whatsnew.dismiss": "Bỏ qua",
   "whatsnew.1_5_0": "Tên màu và bộ chọn màu của Home Assistant, chữ luôn dễ đọc trên màu đặc, sáu kiểu dựng sẵn mới, và tab có ảnh, biểu tượng động cùng phông chữ riêng.",
   "whatsnew.1_6_0": "Trình chỉnh sửa có thể hoàn tác và làm lại, mở cài đặt của tab khi bạn nhấn vào nó trong bản xem trước, kiểm tra cấu hình, giải thích bằng lời đơn giản, sửa nhiều tab cùng lúc, gợi ý biểu tượng và tạo tab từ các phòng của bạn.",
+  "whatsnew.1_7_0": "Liên kết #tab= giờ có thể mở một tab bên trong tab nhóm, ví dụ #tab=ground-floor/kitchen, và hành động navigate giờ chuyển tab ngay trên chế độ xem đang mở.",
   "editor.global.companion": "Thực thể đồng hành",
   "editor.global.usage_stats": "Thống kê sử dụng mỗi",
   "editor.opt.debug.": "Tắt",
