@@ -6,6 +6,7 @@ import {
   parseHashIndex,
   parseHashPath,
   hashForPath,
+  slugify,
   rememberedIndex,
 } from "./persistence";
 
@@ -170,5 +171,15 @@ describe("nested #tab= paths", () => {
     expect(hashForPath(["Living Room"])).toBe("#tab=Living Room");
     expect(hashForPath(["Ground Floor", "A/B"])).toBe("#tab=Ground%20Floor/A%2FB");
     expect(parseHashPath(hashForPath(["Ground Floor", "A/B"]), names)).toEqual({ index: 1, rest: ["A/B"] });
+  });
+});
+
+describe("slugify", () => {
+  it("trims dashes at both ends, fast on a long run of them", () => {
+    expect(slugify("  --Living Room!! ")).toBe("living-room");
+    expect(slugify("---")).toBe("");
+    const start = performance.now();
+    expect(slugify("-".repeat(100000) + "x" + "-".repeat(100000))).toBe("x");
+    expect(performance.now() - start).toBeLessThan(500);
   });
 });

@@ -10,11 +10,14 @@ function clamp(i: number, count: number, fallback: number): number {
 
 // URL-friendly form of a tab name: "Living Room" -> "living-room".
 export function slugify(name: string): string {
-  return name
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
+  const s = name.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-");
+  // Trim dashes with a loop, not /^-+|-+$/: that regex is slow on a long run
+  // of dashes, and a link is untrusted input.
+  let a = 0;
+  let b = s.length;
+  while (a < b && s[a] === "-") a++;
+  while (b > a && s[b - 1] === "-") b--;
+  return s.slice(a, b);
 }
 
 // The tab a link value names: exact name, then a case-insensitive slug
