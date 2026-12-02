@@ -6,7 +6,7 @@ import { version } from "../../package.json";
 
 export const CURRENT_VERSION: string = version;
 
-export const WHATS_NEW: string[] = ["1.6.0", "1.5.0"];
+export const WHATS_NEW: string[] = ["1.7.0", "1.6.0", "1.5.0"];
 
 const STORE = "tabdeck-whats-new";
 

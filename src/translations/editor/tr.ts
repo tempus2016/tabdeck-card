@@ -406,6 +406,7 @@ const tr: Record<string, string> = {
   "whatsnew.dismiss": "Kapat",
   "whatsnew.1_5_0": "Home Assistant'ın renk adları ve renk seçicisi, düz renklerde okunabilir kalan metin, altı yeni ön ayar ve fotoğraflı, animasyonlu simgeli ve kendi yazı tipine sahip sekmeler.",
   "whatsnew.1_6_0": "Düzenleyici geri alıp yineleyebilir, önizlemede tıkladığınız sekmenin ayarlarını açar, yapılandırmanızı denetler, onu sade bir dille açıklar, birkaç sekmeyi aynı anda düzenler, simge önerir ve odalarınızdan sekme oluşturur.",
+  "whatsnew.1_7_0": "Bir #tab= bağlantısı artık gruplanmış bir sekmenin içindeki sekmeyi açabilir, örneğin #tab=ground-floor/kitchen; navigate eylemi de zaten açık olan görünümde sekmeyi değiştirir.",
   "editor.global.companion": "Yardımcı varlık",
   "editor.global.usage_stats": "Kullanım istatistikleri aralığı",
   "editor.opt.debug.": "Kapalı",

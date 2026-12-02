@@ -406,6 +406,7 @@ const zhHans: Record<string, string> = {
   "whatsnew.dismiss": "关闭",
   "whatsnew.1_5_0": "Home Assistant 的颜色名称和颜色选择器、在纯色上保持可读的文字、六个新预设，以及带照片、动画图标和自定义字体的标签页。",
   "whatsnew.1_6_0": "编辑器可以撤销和重做，在预览中点击标签页即可打开其设置，可检查配置并用通俗的语言解释，一次编辑多个标签页，推荐图标，还能从房间创建标签页。",
+  "whatsnew.1_7_0": "#tab= 链接现在可以打开分组标签页中的子标签页，例如 #tab=ground-floor/kitchen；navigate 操作也会在已打开的视图中直接切换标签页。",
   "editor.global.companion": "配套实体",
   "editor.global.usage_stats": "使用统计间隔",
   "editor.opt.debug.": "关闭",

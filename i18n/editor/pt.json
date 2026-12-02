@@ -401,6 +401,7 @@
   "whatsnew.dismiss": "Dispensar",
   "whatsnew.1_5_0": "Os nomes de cor e o seletor de cor do Home Assistant, texto que se lê bem sobre cores sólidas, seis novas predefinições e separadores com fotos, ícones animados e tipo de letra próprio.",
   "whatsnew.1_6_0": "O editor pode anular e refazer, abre as definições de um separador ao clicar nele na pré-visualização, verifica a configuração, explica-a em palavras simples, edita vários separadores de uma vez, sugere ícones e cria separadores a partir das suas divisões.",
+  "whatsnew.1_7_0": "Uma ligação #tab= pode abrir um separador dentro de um separador agrupado, como #tab=ground-floor/kitchen, e uma ação navigate muda agora o separador na vista que já está aberta.",
   "editor.global.companion": "Entidade Companion",
   "editor.global.usage_stats": "Estatísticas de uso a cada",
   "editor.opt.debug.": "Desligado",

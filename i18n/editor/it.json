@@ -401,6 +401,7 @@
   "whatsnew.dismiss": "Chiudi",
   "whatsnew.1_5_0": "I nomi dei colori e il selettore di colore di Home Assistant, testo leggibile sui colori pieni, sei nuovi preset e schede con foto, icone animate e un proprio carattere.",
   "whatsnew.1_6_0": "L'editor può annullare e ripetere, apre le impostazioni di una scheda quando la clicchi nell'anteprima, controlla la configurazione, la spiega a parole semplici, modifica più schede insieme, suggerisce icone e crea schede dalle tue stanze.",
+  "whatsnew.1_7_0": "Un link #tab= può aprire una scheda dentro una scheda raggruppata, come #tab=ground-floor/kitchen, e un'azione navigate ora cambia scheda anche nella vista già aperta.",
   "editor.global.companion": "Entità Companion",
   "editor.global.usage_stats": "Statistiche d'uso ogni",
   "editor.opt.debug.": "Spento",

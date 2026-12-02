@@ -401,6 +401,7 @@
   "whatsnew.dismiss": "Tutup",
   "whatsnew.1_5_0": "Nama warna dan pemilih warna Home Assistant, teks yang tetap terbaca di atas warna solid, enam preset baru, serta tab dengan foto, ikon animasi, dan font sendiri.",
   "whatsnew.1_6_0": "Editor bisa mengurungkan dan mengulangi, membuka pengaturan tab saat Anda mengekliknya di pratinjau, memeriksa konfigurasi, menjelaskannya dengan bahasa sederhana, mengedit beberapa tab sekaligus, menyarankan ikon, dan membuat tab dari ruangan Anda.",
+  "whatsnew.1_7_0": "Tautan #tab= kini bisa membuka tab di dalam tab grup, misalnya #tab=ground-floor/kitchen, dan aksi navigate kini mengganti tab pada tampilan yang sudah terbuka.",
   "editor.global.companion": "Entitas pendamping",
   "editor.global.usage_stats": "Statistik penggunaan setiap",
   "editor.opt.debug.": "Mati",
