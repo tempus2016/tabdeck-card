@@ -308,6 +308,8 @@ export interface TabdeckCardConfig {
   // Content only, no tab bar (menu-driven groups, or decks driven by
   // selectTab / remember: entity).
   hide_bar: boolean;
+  // Internal, set on the nested deck a `children:` group builds.
+  group_child?: boolean;
   // A 🔍 quick-switch filter over the tabs.
   search: boolean;
   // Keyboard shortcuts: 1–9 open tabs, [ ] step, / opens search.
@@ -523,6 +525,9 @@ export function normalizeTab(raw: any): TabdeckTabConfig {
       ...SUB_DECK_DEFAULTS,
       ...opts,
       hide_bar: display === "menu",
+      // Internal: this deck is a group's content, so #tab= links reach it
+      // through the deck above (it never reads or writes the hash itself).
+      group_child: true,
       tabs: raw.children,
     };
     group = {
@@ -812,6 +817,7 @@ export function normalizeConfig(raw: any, opts: { expand?: boolean } = {}): Tabd
     dock: Boolean(raw?.dock),
     content_arrows: Boolean(raw?.content_arrows),
     hide_bar: Boolean(raw?.hide_bar),
+    ...(raw?.group_child === true ? { group_child: true } : {}),
     search: Boolean(raw?.search),
     hotkeys: Boolean(raw?.hotkeys),
     history: Boolean(raw?.history),

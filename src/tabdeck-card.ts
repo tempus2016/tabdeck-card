@@ -13,7 +13,7 @@ import {
 } from "./lib/config";
 import { expandGeneratedTabs } from "./lib/generate";
 import { conditionEntities, isTabVisible } from "./lib/conditions";
-import { loadInitialIndex, parseHashIndex, persistIndex, rememberedIndex } from "./lib/persistence";
+import { hashForPath, loadInitialIndex, matchTab, parseHashIndex, parseHashPath, persistIndex, rememberedIndex } from "./lib/persistence";
 import { copyText, shareUrl } from "./lib/share";
 import { encodeQr, qrSvgPath } from "./lib/qr";
 import { CardManager, getCreateCardElement } from "./lib/card-lifecycle";
@@ -369,6 +369,8 @@ export class TabdeckCard extends LitElement {
     document.addEventListener("keydown", this._onHotkey);
     document.addEventListener("keydown", this._onFullscreenKey);
     window.addEventListener("popstate", this._onPopState);
+    window.addEventListener("location-changed", this._onLinkNav);
+    window.addEventListener("hashchange", this._onLinkNav);
     window.addEventListener("scroll", this._onPageScroll, { passive: true });
     for (const ev of INTERACTION_EVENTS) window.addEventListener(ev, this._onPageActivity, { capture: true, passive: ev !== "keydown" });
     this._lastActivity = Date.now();
@@ -509,6 +511,8 @@ export class TabdeckCard extends LitElement {
     document.removeEventListener("keydown", this._onHotkey);
     document.removeEventListener("keydown", this._onFullscreenKey);
     window.removeEventListener("popstate", this._onPopState);
+    window.removeEventListener("location-changed", this._onLinkNav);
+    window.removeEventListener("hashchange", this._onLinkNav);
     window.removeEventListener("scroll", this._onPageScroll);
     if (this._preloadHandle !== undefined) {
       const w = window as any;
@@ -840,8 +844,30 @@ export class TabdeckCard extends LitElement {
       if (keep >= 0) this._selected = keep;
       this._refKeep = undefined;
     }
+    // A #tab=floor/room link: the rest of the path goes to the grouped tab's
+    // nested deck once this one is built.
+    let linkRest: string[] = [];
+    this._lastLinkHash = typeof location !== "undefined" ? location.hash : "";
+    if (this._linksHash()) {
+      const p = parseHashPath(this._lastLinkHash, this._visibleTabs().map((t) => t.name ?? ""));
+      if (p && p.index === this._selected) linkRest = p.rest;
+    }
+    // The deck above handed this (grouped) deck part of a link before it was
+    // built.
+    if (this._pendingLink?.length) {
+      const [seg, ...rest] = this._pendingLink;
+      this._pendingLink = undefined;
+      const i = matchTab(seg!, this._visibleTabs().map((t) => t.name ?? ""));
+      const tab = i === null ? undefined : this._visibleTabs()[i];
+      if (i !== null && this._isContentTab(tab) && !this._isLocked(tab!)) {
+        this._selected = i;
+        this._startReason = "link";
+        linkRest = rest;
+      }
+    }
     this._lastEntityValue = this._rememberEntityState();
     this._built = true;
+    if (linkRest.length) this._forwardLink(linkRest);
     this._syncGraphs();
     this._syncCountdown();
     this._syncWakeLock();
@@ -2231,7 +2257,7 @@ export class TabdeckCard extends LitElement {
       return;
     }
     const tab = this._visibleTabs()[this._selected];
-    const url = shareUrl(location, tab?.name, this._selected);
+    const url = shareUrl(location, tab?.name, this._selected, this.linkPath().slice(1));
     const copied = await copyText(url);
     let qr: { qrPath?: string; qrSize?: number } = {};
     if (mode === "qr") {
@@ -2376,6 +2402,100 @@ export class TabdeckCard extends LitElement {
     </nav>`;
   }
 
+  // --- nested deep links (#tab=floor/room) ---------------------------------------
+  // Hash last seen by this deck, so a share_button link only acts when it
+  // changes (with remember: url the hash always matches the open tabs).
+  private _lastLinkHash = "";
+  // Part of a link handed down before this deck was built.
+  private _pendingLink?: string[];
+
+  // Whether this deck follows #tab= links: the top deck, with remember: url
+  // or share_button. A grouped tab's nested deck is reached through it.
+  private _linksHash(): boolean {
+    const cfg = this._config;
+    return !!cfg && !cfg.group_child && (cfg.remember === "url" || !!cfg.share_button);
+  }
+
+  // The open tab here and in every grouped tab's nested deck below it, as
+  // { name, index } (configured names) from the outside in.
+  linkPath(): { name?: string; index: number }[] {
+    const tab = this._visibleTabs()[this._selected];
+    if (!this._built || !tab) return [];
+    const here = { name: tab.name, index: this._selected };
+    if (!tab.group) return [here];
+    const nested = this._manager?.get(this._allTabs().indexOf(tab));
+    const below = typeof nested?.linkPath === "function" ? nested.linkPath() : [];
+    return [here, ...below];
+  }
+
+  // Open the tab a link path names here, and hand the rest to the grouped
+  // tab's nested deck. Before the build the path waits for it. False when the
+  // first name matches no tab that can be opened (a PIN asks for its code).
+  followLink(path: string[]): boolean {
+    if (!path.length) return false;
+    if (!this._built) {
+      this._pendingLink = path;
+      return true;
+    }
+    const [seg, ...rest] = path;
+    const i = matchTab(seg!, this._visibleTabs().map((t) => t.name ?? ""));
+    if (i === null || !this._selectFromLink(i)) return false;
+    if (rest.length) this._forwardLink(rest);
+    return true;
+  }
+
+  private _selectFromLink(index: number): boolean {
+    const tab = this._visibleTabs()[index];
+    if (!this._isContentTab(tab)) return false;
+    if (this._isLocked(tab!)) {
+      this._pinFor = { index, error: false };
+      return false;
+    }
+    this._collapsed = false;
+    if (index !== this._selected) {
+      // The navigation already made its history entry: replace, don't push.
+      this._fromPop = true;
+      try {
+        this._selectIndex(index);
+      } finally {
+        this._fromPop = false;
+      }
+    }
+    return true;
+  }
+
+  private _forwardLink(rest: string[]): void {
+    const tab = this._visibleTabs()[this._selected];
+    if (!tab?.group) return;
+    const nested = this._manager?.ensure(this._allTabs().indexOf(tab));
+    if (typeof nested?.followLink === "function") nested.followLink(rest);
+  }
+
+  private _linkHash(): string {
+    return hashForPath(this.linkPath().map((t) => t.name ?? String(t.index)));
+  }
+
+  private _writeLinkHash(): void {
+    if (typeof location === "undefined" || typeof history === "undefined") return;
+    const hash = this._linkHash();
+    if (hash === "#tab=") return;
+    history.replaceState(history.state, "", hash);
+    this._lastLinkHash = location.hash;
+  }
+
+  // HA's navigate action (and a typed or clicked #tab= link) on the view
+  // that's already open: follow it without a reload.
+  private _onLinkNav = (): void => {
+    if (!this._built || this._editing || !this._linksHash() || typeof location === "undefined") return;
+    const fresh = location.hash !== this._lastLinkHash;
+    this._lastLinkHash = location.hash;
+    if (!fresh && this._config!.remember !== "url") return;
+    const p = parseHashPath(location.hash, this._visibleTabs().map((t) => t.name ?? ""));
+    if (!p || p.index >= this._visibleTabs().length) return;
+    if (!this._selectFromLink(p.index)) return;
+    if (p.rest.length) this._forwardLink(p.rest);
+  };
+
   // Name of the active tab (undefined before the first build).
   get selectedTab(): string | undefined {
     return this._visibleTabs()[this._selected]?.name;
@@ -2389,6 +2509,8 @@ export class TabdeckCard extends LitElement {
     const detail = (e as CustomEvent).detail;
     if (!detail || detail.deck === this) return;
     if (this._config?.breadcrumbs) this.requestUpdate();
+    // remember: url keeps the whole path in the link (#tab=floor/room).
+    if (this._config?.remember === "url" && !this._config.group_child && this._built && !this._editing) this._writeLinkHash();
     const owner = this._allTabs().find((t) => this._manager?.get(this._allTabs().indexOf(t)) === detail.deck);
     if (owner?.group?.display === "menu" && detail.name) {
       this._groupChild.set(owner, detail.name);
@@ -2471,6 +2593,8 @@ export class TabdeckCard extends LitElement {
         index: this._selected,
         tabName: tab?.name,
       });
+      // The top deck writes the whole path, nested grouped tabs included.
+      if (r.hash && !this._config.group_child) r.hash = this._linkHash();
       if (this._config.history && !this._fromPop) {
         // One entry per user switch, tagged with this deck's key so Back can
         // tell our entries from HA's (dialogs, views).

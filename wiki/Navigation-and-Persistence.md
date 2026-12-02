@@ -67,6 +67,28 @@ With `remember: url` (or any mode, on first load), a `#tab=` hash selects a tab.
 
 An exact name match wins over a slug match.
 
+A deck with `remember: url` or `share_button` also follows a link while it is on screen. A `navigate` action to `/lovelace/home#tab=cameras`, a link someone clicks, or a hash typed into the address bar opens the tab without a reload.
+
+#### Linking into grouped tabs
+
+For a [grouped tab](Feature-Grouped-Tabs) (`children:`), add the child tab after a `/`. Each part can be a name, slug or index:
+
+- `#tab=ground-floor/kitchen` opens *Ground Floor*, then its *Kitchen* child.
+- `#tab=1/0` opens the second tab and its first child.
+- Groups inside groups take one more part each: `#tab=house/ground-floor/kitchen`.
+
+With `remember: url`, picking a child tab writes the whole path to the URL, so a reload or a bookmark lands on the same child. The share button copies the whole path too. If the child part matches no tab, the group opens on its usual tab. A tab whose name has a `/` in it still opens from its plain name, and in a path it is written as `%2F`.
+
+A room card that opens the right floor and room:
+
+```yaml
+type: tile
+entity: light.kitchen
+tap_action:
+  action: navigate
+  navigation_path: /lovelace/home#tab=ground-floor/kitchen
+```
+
 ### Share button (`share_button`)
 
 **`share_button: true`** adds a share button to the bar. Tapping it copies a direct link to the open tab, such as `…/lovelace/home#tab=cameras`, and shows the link under the button. **`share_button: qr`** shows the link as a QR code too, which is the quickest way to point a new wall tablet at the right tab: scan it with the tablet's camera.
@@ -77,7 +99,7 @@ share_button: qr     # or true for the link alone
 tabs: [ ... ]
 ```
 
-- The link uses the tab's slug (its index when the name has no letters or digits), so it keeps working if you reorder tabs.
+- The link uses the tab's slug (its index when the name has no letters or digits), so it keeps working if you reorder tabs. On a grouped tab it names the open child too: `#tab=ground-floor/kitchen`.
 - With `share_button` on, a deck opens the tab a `#tab=` link names whatever `remember` is set to. Without it, only `remember: url` reads links.
 - On plain `http://` dashboards the browser has no clipboard API, so the card copies the old-fashioned way. If that is blocked too, the panel says **Copy this link** and you can copy it from the box.
 - The QR code is drawn in your browser. The link isn't sent to any service.
