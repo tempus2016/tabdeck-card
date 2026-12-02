@@ -4,6 +4,8 @@ import {
   loadInitialIndex,
   persistIndex,
   parseHashIndex,
+  parseHashPath,
+  hashForPath,
   rememberedIndex,
 } from "./persistence";
 
@@ -133,5 +135,40 @@ describe("a malformed #tab= link", () => {
   it("is no tab, not an error", () => {
     expect(parseHashIndex("#tab=%E0", ["A", "B"])).toBeNull();
     expect(loadInitialIndex({ mode: "url", cardKey: "k", defaultIndex: 1, tabCount: 2, hash: "#tab=%E0", tabNames: ["A", "B"] })).toBe(1);
+  });
+});
+
+describe("nested #tab= paths", () => {
+  const names = ["Home", "Ground Floor", "A/B"];
+
+  it("splits a path into this deck's tab and the rest", () => {
+    expect(parseHashPath("#tab=ground-floor/kitchen", names)).toEqual({ index: 1, rest: ["kitchen"] });
+    expect(parseHashPath("#tab=Ground%20Floor/Living%20Room/lamps", names)).toEqual({
+      index: 1,
+      rest: ["Living Room", "lamps"],
+    });
+    expect(parseHashPath("#tab=1/0", names)).toEqual({ index: 1, rest: ["0"] });
+  });
+
+  it("keeps single-level links and names with a slash working", () => {
+    expect(parseHashPath("#tab=ground-floor", names)).toEqual({ index: 1, rest: [] });
+    expect(parseHashPath("#tab=A/B", names)).toEqual({ index: 2, rest: [] });
+    expect(parseHashPath("#tab=A%2FB/x", names)).toEqual({ index: 2, rest: ["x"] });
+  });
+
+  it("is no tab when the first level matches nothing", () => {
+    expect(parseHashPath("#tab=attic/kitchen", names)).toBeNull();
+    expect(parseHashPath("#tab=%E0/kitchen", names)).toBeNull();
+    expect(parseHashIndex("#tab=attic/kitchen", names)).toBeNull();
+  });
+
+  it("parseHashIndex takes the first level of a path", () => {
+    expect(parseHashIndex("#tab=ground-floor/kitchen", names)).toBe(1);
+  });
+
+  it("builds the hash, one level unchanged, deeper levels encoded", () => {
+    expect(hashForPath(["Living Room"])).toBe("#tab=Living Room");
+    expect(hashForPath(["Ground Floor", "A/B"])).toBe("#tab=Ground%20Floor/A%2FB");
+    expect(parseHashPath(hashForPath(["Ground Floor", "A/B"]), names)).toEqual({ index: 1, rest: ["A/B"] });
   });
 });

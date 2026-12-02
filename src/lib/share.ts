@@ -16,9 +16,11 @@ export function shareUrl(
   loc: { origin: string; pathname: string; search: string },
   name: string | undefined,
   index: number,
+  nested: { name?: string; index: number }[] = [],
 ): string {
-  const slug = name ? slugify(name) : "";
-  return `${loc.origin}${loc.pathname}${loc.search}#tab=${slug || index}`;
+  const seg = (n: string | undefined, i: number) => (n ? slugify(n) : "") || String(i);
+  const path = [seg(name, index), ...nested.map((t) => seg(t.name, t.index))].join("/");
+  return `${loc.origin}${loc.pathname}${loc.search}#tab=${path}`;
 }
 
 // The async clipboard API only exists on https (or localhost); on plain

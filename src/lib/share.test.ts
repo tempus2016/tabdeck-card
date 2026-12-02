@@ -35,3 +35,16 @@ describe("share_button", () => {
     expect(document.querySelector("textarea")).toBeNull();
   });
 });
+
+describe("share_button with grouped tabs", () => {
+  const loc = { origin: "http://ha.local", pathname: "/lovelace/home", search: "" };
+  it("links the open tab at every level", () => {
+    expect(shareUrl(loc, "Ground Floor", 1, [{ name: "Kitchen", index: 0 }])).toBe(
+      "http://ha.local/lovelace/home#tab=ground-floor/kitchen",
+    );
+    expect(shareUrl(loc, "Ground Floor", 1, [{ name: undefined, index: 2 }])).toBe(
+      "http://ha.local/lovelace/home#tab=ground-floor/2",
+    );
+    expect(shareUrl(loc, "Ground Floor", 1)).toBe("http://ha.local/lovelace/home#tab=ground-floor");
+  });
+});

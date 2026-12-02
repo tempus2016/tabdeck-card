@@ -40,6 +40,10 @@ With `children_display: menu` the parent tab gets a **▾** and opens a menu of 
 
 A grouped tab is a nested Tabdeck deck under the hood, so everything a deck can do works inside a group. In the visual editor, **Edit card** on a grouped tab opens the inner deck's editor, and your changes are saved back to `children`.
 
+## Linking to a child tab
+
+A `#tab=` link can name a child: `#tab=ground-floor/kitchen` opens *Ground Floor* and then its *Kitchen* child. This works in a `navigate` tap action on the view that's already open, as well as in a reload or a shared link. It needs `remember: url` or `share_button` on the outer deck. See [Linking into grouped tabs](Navigation-and-Persistence#linking-into-grouped-tabs).
+
 ## Breadcrumbs (`breadcrumbs`)
 
 With a menu group (or groups inside groups) only the outer bar is on screen, so it's easy to lose track of where you are. `breadcrumbs: true` on the outer deck shows the open tab at every level above the content, like **Downstairs › Kitchen**:
