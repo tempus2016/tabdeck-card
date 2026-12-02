@@ -5,6 +5,54 @@ section below as its release notes (see `.github/workflows/release.yml`).
 
 ## Unreleased
 
+## v1.7.0 — 2026-12-02
+
+This release adds one feature and a set of security fixes. A `#tab=` link can now open a tab inside a grouped tab, such as `#tab=ground-floor/kitchen`. A deck also follows a link while it is on screen, so a card's `navigate` action can switch it to the right floor and room without a reload. The fixes come from a review of the whole card: text from notifications, repairs and device names can no longer act as a template in generated tabs, and a few options that took colours or patterns now refuse values that could inject styles or slow the page down. Two dependencies were updated.
+
+## Added
+
+- **A `#tab=` link can open a child of a grouped tab.** Links used to reach only the outer deck's tabs: the tabs inside a `children:` group never read or wrote the URL. Now you add the child after a `/`. `#tab=ground-floor/kitchen` opens *Ground Floor* and then its *Kitchen* child, and groups inside groups take one more part each (`#tab=house/ground-floor/kitchen`). Each part can be the tab's name, its slug or its index, so `#tab=1/0` works too. It works for both `children_display: row` and `menu`. If the child part matches no tab, the group opens on its usual tab. A tab whose name contains a `/` still opens from its plain name, and in a path it is written as `%2F`. The outer deck needs `remember: url` or `share_button`, as for any link. See [Linking into grouped tabs](https://github.com/tempus2016/tabdeck-card/wiki/Navigation-and-Persistence#linking-into-grouped-tabs). ([#225](https://github.com/tempus2016/tabdeck-card/pull/225), for [#224](https://github.com/tempus2016/tabdeck-card/issues/224))
+
+  ```yaml
+  type: tile
+  entity: light.kitchen
+  tap_action:
+    action: navigate
+    navigation_path: /lovelace/home#tab=ground-floor/kitchen
+  ```
+
+- **A deck follows a `navigate` action to the view that's already open.** The deck used to read the `#tab=` link only when it loaded, so a `navigate` tap action pointing at the open view changed the address bar and nothing else until you reloaded the page. A deck with `remember: url` or `share_button` now switches as soon as Home Assistant navigates, or when you click a `#tab=` link or type one into the address bar. Back takes you to the previous link. A followed link doesn't add history entries of its own, so `history: true` still records one entry per switch. With `share_button` alone, the deck acts only when the link changes, so an old shared link left in the address bar can't pull the deck back. ([#225](https://github.com/tempus2016/tabdeck-card/pull/225), for [#224](https://github.com/tempus2016/tabdeck-card/issues/224))
+
+- **With `remember: url`, the link keeps the open child tab, and the share button copies it.** Picking a tab inside a group now writes the whole path to the address bar (`#tab=Ground%20Floor/Living%20Room`), so a reload or a bookmark comes back to the same child. The share button's link and QR code name the open child too (`…#tab=ground-floor/living-room`). A deck without grouped tabs writes exactly the same links as before. ([#225](https://github.com/tempus2016/tabdeck-card/pull/225))
+
+## Fixed
+
+- **Text in generated tabs shows as written and never runs as a template.** A notification's title or message, a repair's description, or a device or entity name that fills an `auto_tabs` tab used to be read as a template: by the card for the tab's name, and by Home Assistant for a markdown card built from it. The `{% raw %}` wrapper the card put around messages could be closed from inside the message. A notification containing `{{ states('sensor.x') }}`, for example, showed that sensor's state instead of the text. The card now breaks the template markers in item text, so it shows exactly as it arrived. Templates you write yourself in `tab_templates`, and a blueprint's `vars`, work as before. ([#221](https://github.com/tempus2016/tabdeck-card/pull/221))
+- **A malformed `#tab=` link no longer blanks the deck.** A link with a broken escape, such as `#tab=%E0`, used to stop the deck from drawing. It now counts as no link, and the deck opens on its usual tab. ([#221](https://github.com/tempus2016/tabdeck-card/pull/221))
+- **Importing a style preset checks every key.** A preset with a `__proto__` key used to skip validation, so it could carry any `styles` in. Values that can load an address, such as `image-set()` and `cross-fade()`, are now refused, as `url()` already was. ([#221](https://github.com/tempus2016/tabdeck-card/pull/221))
+- **Colour options can't add CSS of their own.** A value for `bar_background`, `ring_color`, a badge colour, a graph colour or a summary chip colour that contains `;`, `{` or `}` is now dropped, instead of adding extra declarations to the card's styles. ([#221](https://github.com/tempus2016/tabdeck-card/pull/221))
+- **Count badges with many `*` no longer slow the page.** A `badge: { count: … }` pattern with many wildcards could take seconds to match each entity. Matching now takes time in proportion to the pattern and the entity id. Slugs for `#tab=` links are made the same way, for the same reason. ([#221](https://github.com/tempus2016/tabdeck-card/pull/221), [#225](https://github.com/tempus2016/tabdeck-card/pull/225))
+- **Smaller hardening.** Exported YAML quotes text that contains stray line breaks, so a name containing a carriage return can't add cards to the exported view. `?tabdeck_device=` accepts only a name (letters, digits, `_`, `-` and `.`, up to 64 characters), playground share links have a size limit, `graph.hours` is capped at 720, and a `tab_ref` error message can't be read as a template. ([#221](https://github.com/tempus2016/tabdeck-card/pull/221))
+
+## Changed
+
+- **Dependencies updated.** For building only: terser 5.51.2 → 5.51.4 ([#223](https://github.com/tempus2016/tabdeck-card/pull/223)). For the GitHub workflows: dependency-review-action 5.0.0 → 5.0.1 ([#222](https://github.com/tempus2016/tabdeck-card/pull/222)).
+- **The repository's release pipeline is stricter.** The release build runs in a job of its own, only for a tag on `main`. Dependabot merges compare the parsed lockfiles. The wiki sync no longer puts its token in a URL. The monthly Home Assistant compatibility check opens one of the editor's sections before it looks for its forms. None of this changes the card. ([#221](https://github.com/tempus2016/tabdeck-card/pull/221), [#226](https://github.com/tempus2016/tabdeck-card/pull/226))
+- **The Marketplace page leaves out the README's badges and install steps.** From Home Assistant 2026.12, the Marketplace shows the README without those parts. On GitHub it reads the same as before. ([#220](https://github.com/tempus2016/tabdeck-card/pull/220))
+
+## Upgrading
+
+- **Home Assistant Marketplace (HACS):** update Tabdeck and reload the browser.
+- **Manual install:** copy `tabdeck-card.js` and the new `tabdeck-card-editor-<hash>.js` from the release into the same folder, and delete the old `tabdeck-card-editor-<hash>.js`. The language files haven't changed since 1.6.0.
+
+Three changes alter what an existing configuration does:
+
+- **With `remember: url` and grouped tabs, the address bar shows the open child as well.** A link that used to read `#tab=Ground Floor` now reads `#tab=Ground%20Floor/Kitchen` once the group's tabs are on screen. Old links still open the same tab, and the group starts on its usual child.
+- **A deck with `remember: url` or `share_button` now reacts to navigation on its own view.** If you navigate to the view with a `#tab=` link, the deck switches. To keep a deck from following links, turn off `remember: url` and `share_button` on it.
+- **Template markers in generated tab text now show as text.** If you relied on a notification or device name containing `{{ … }}` being worked out, put the template in a `tab_templates` entry instead.
+
+**Full changelog:** https://github.com/tempus2016/tabdeck-card/compare/v1.6.1...v1.7.0
+
 ## v1.6.1 — 2026-11-25
 
 This release fixes two bugs. A tab action written as `call-service` with `data:` (the key Home Assistant uses today) ran its service without the data, so a service that needs an entity failed. And with `swipe_peek` on, dragging a slider sideways on a touch screen dragged the tab's panel with it and left it stuck halfway. Four dependencies were updated too. Nothing about how a deck is set up changes.
