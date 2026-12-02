@@ -298,6 +298,13 @@ async function main() {
       editor.hass = document.querySelector("home-assistant").hass;
       editor.setConfig({ type: "custom:tabdeck-card", tabs: [{ name: "A", card: { type: "markdown", content: "a" } }] });
       await new Promise((r) => setTimeout(r, 2500));
+      // The editor's sections start closed and only render their forms once
+      // opened, so open the "Look" section the way HA's panel does.
+      const panel = window.__deep('ha-expansion-panel[data-section="look"]', editor)[0];
+      if (panel) {
+        panel.dispatchEvent(new CustomEvent("expanded-will-change", { detail: { expanded: true } }));
+        await new Promise((r) => setTimeout(r, 1500));
+      }
       const forms = window.__deep("ha-form", editor).length;
       editor.remove();
       return { tag: editor.localName, forms };
