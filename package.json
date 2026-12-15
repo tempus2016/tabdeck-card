@@ -29,11 +29,11 @@
   "devDependencies": {
     "jsdom": "^31.0.1",
     "pixelmatch": "^8.0.0",
-    "playwright": "^1.65.1",
+    "playwright": "^1.65.2",
     "pngjs": "^7.0.0",
     "terser": "^5.51.4",
     "typescript": "^7.0.2",
-    "vite": "^8.4.0",
+    "vite": "^8.4.2",
     "vitepress": "2.0.0-alpha.21",
     "vitest": "^5.1.2",
     "yaml": "^2.9.1"
