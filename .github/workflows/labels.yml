@@ -28,4 +28,4 @@ jobs:
           files: .github/labels.yml
           # Create and update only. Nothing is deleted for not being listed here.
           skip-delete: true
-          dry-run: true
+          dry-run: false
