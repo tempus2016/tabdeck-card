@@ -608,6 +608,16 @@ describe("tabdeck-card swipe", () => {
     expect(selected(el)).toBe(0);
   });
 
+  it("marks the content with a class only while swipe is on", async () => {
+    const el = await mount(three());
+    const marked = () => el.shadowRoot.querySelector("#tabdeck-panel").matches(".swipes");
+    expect(marked()).toBe(true);
+    el.setConfig({ ...three(), swipe: false });
+    await new Promise((r) => setTimeout(r, 0));
+    await el.updateComplete;
+    expect(marked()).toBe(false);
+  });
+
   it("ignores a mostly-vertical drag", async () => {
     const el = await mount(three());
     swipe(el, -120, 400);

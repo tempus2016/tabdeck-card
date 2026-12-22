@@ -5,6 +5,10 @@ section below as its release notes (see `.github/workflows/release.yml`).
 
 ## Unreleased
 
+## Added
+
+- **Other plugins can tell whether a deck swipes.** The tab content (`#tabdeck-panel`) has the class `swipes` while `swipe` is on. A plugin that changes the dashboard view on a swipe can use it to leave only those decks alone, with the selector `#tabdeck-panel.swipes`. On a deck without `swipe`, a swipe can still change the view. See [Swiping between views too](https://github.com/tempus2016/tabdeck-card/wiki/Feature-Gestures#swiping-between-views-too).
+
 ## v1.7.0 — 2026-12-02
 
 This release adds one feature and a set of security fixes. A `#tab=` link can now open a tab inside a grouped tab, such as `#tab=ground-floor/kitchen`. A deck also follows a link while it is on screen, so a card's `navigate` action can switch it to the right floor and room without a reload. The fixes come from a review of the whole card: text from notifications, repairs and device names can no longer act as a template in generated tabs, and a few options that took colours or patterns now refuse values that could inject styles or slow the page down. Two dependencies were updated.
