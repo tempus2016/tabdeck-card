@@ -29,7 +29,7 @@
   "devDependencies": {
     "jsdom": "^31.0.1",
     "pixelmatch": "^8.0.0",
-    "playwright": "^1.65.2",
+    "playwright": "^1.66.0",
     "pngjs": "^7.0.0",
     "terser": "^5.51.4",
     "typescript": "^7.0.2",
