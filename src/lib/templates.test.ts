@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { isTemplate, TemplateRenderer, type SubscribeFn } from "./templates";
+import { isTemplate, makeHassSubscribe, TemplateRenderer, type SubscribeFn } from "./templates";
 
 describe("isTemplate", () => {
   it("detects {{ }} and {% %} markers", () => {
@@ -10,6 +10,39 @@ describe("isTemplate", () => {
     expect(isTemplate("sensor.unread")).toBe(false);
     expect(isTemplate("5")).toBe(false);
     expect(isTemplate(undefined as any)).toBe(false);
+  });
+});
+
+describe("makeHassSubscribe", () => {
+  function fakeHass(user?: { id: string; name: string }) {
+    const subscribeMessage = vi.fn((_cb: any, _msg: any) => Promise.resolve(() => {}));
+    return { hass: { user, connection: { subscribeMessage } }, subscribeMessage };
+  }
+
+  it("passes the logged-in user's name to the template as `user`", () => {
+    const { hass, subscribeMessage } = fakeHass({ id: "abc123", name: "Alex" });
+    makeHassSubscribe(() => hass)("{{ user }}", vi.fn(), vi.fn());
+    expect(subscribeMessage.mock.calls[0][1]).toEqual({
+      type: "render_template",
+      template: "{{ user }}",
+      variables: { user: "Alex" },
+      report_errors: true,
+    });
+  });
+
+  it("still subscribes when there is no user", () => {
+    const { hass, subscribeMessage } = fakeHass();
+    const onError = vi.fn();
+    makeHassSubscribe(() => hass)("{{ 1 }}", vi.fn(), onError);
+    expect(subscribeMessage).toHaveBeenCalledTimes(1);
+    expect(subscribeMessage.mock.calls[0][1].variables.user).toBeUndefined();
+    expect(onError).not.toHaveBeenCalled();
+  });
+
+  it("reports an error without a connection", () => {
+    const onError = vi.fn();
+    makeHassSubscribe(() => undefined)("{{ user }}", vi.fn(), onError);
+    expect(onError).toHaveBeenCalledTimes(1);
   });
 });
 
