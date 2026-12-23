@@ -34,6 +34,26 @@ describe("tabdeck-tabbar", () => {
     expect(el.getAttribute("aria-label")).toBe("Rooms");
   });
 
+  it("resetMotion: the next move has no slide or tab transition; motion is back a frame later", async () => {
+    const el = await mount();
+    await nextFrame();
+    await el.updateComplete;
+    const tab = () => el.shadowRoot.querySelectorAll("tabdeck-tab")[2];
+    await tab().updateComplete;
+    expect(tab().hasAttribute("still")).toBe(false);
+    el.resetMotion();
+    el.selected = 2;
+    await el.updateComplete;
+    await tab().updateComplete;
+    expect(el.shadowRoot.querySelector(".indicator.animate")).toBeNull();
+    expect(tab().hasAttribute("still")).toBe(true);
+    await nextFrame();
+    await el.updateComplete;
+    await tab().updateComplete;
+    expect(el.shadowRoot.querySelector(".indicator.animate")).toBeTruthy();
+    expect(tab().hasAttribute("still")).toBe(false);
+  });
+
   it("emits tabdeck-select on tab click", async () => {
     const el = await mount();
     const handler = vi.fn();
@@ -77,6 +97,17 @@ describe("tabdeck-tabbar", () => {
       // The second measure after the tabs settle doesn't replay it.
       await new Promise((r) => setTimeout(r, 0));
       expect(calls).toHaveLength(1);
+      // After resetMotion the move isn't stretched; a frame later moves are again.
+      el.resetMotion();
+      el.selected = 0;
+      await el.updateComplete;
+      expect(calls).toHaveLength(1);
+      await nextFrame();
+      await el.updateComplete;
+      el.selected = 2;
+      await el.updateComplete;
+      expect(calls).toHaveLength(2);
+      calls.pop();
       reduce = true;
       el.selected = 0;
       await el.updateComplete;

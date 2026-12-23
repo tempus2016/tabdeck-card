@@ -5,6 +5,10 @@ section below as its release notes (see `.github/workflows/release.yml`).
 
 ## Unreleased
 
+## Fixed
+
+- **A deck starts on its start tab again when you come back to its view.** With `remember: none` (the default) a deck should always open on `default_tab`, or on the tab `default_if` and the other start rules pick. That used to happen only when the page loaded: if you opened another tab, went to a different view and came back, the last tab was still open. Now the deck picks its start tab each time the view is shown again, without playing a transition. Tabs inside a `children:` group start again along with the deck around them. If you prefer to come back to the last open tab, set `remember: browser`. With `history: true`, the browser's Back button still returns to the tab you had open. (for [#243](https://github.com/tempus2016/tabdeck-card/issues/243))
+
 ## v1.7.0 — 2026-12-02
 
 This release adds one feature and a set of security fixes. A `#tab=` link can now open a tab inside a grouped tab, such as `#tab=ground-floor/kitchen`. A deck also follows a link while it is on screen, so a card's `navigate` action can switch it to the right floor and room without a reload. The fixes come from a review of the whole card: text from notifications, repairs and device names can no longer act as a template in generated tabs, and a few options that took colours or patterns now refuse values that could inject styles or slow the page down. Two dependencies were updated.

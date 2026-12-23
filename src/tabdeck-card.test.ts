@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll } from "vitest";
+import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from "vitest";
 
 beforeAll(() => {
   (window as any).loadCardHelpers = async () => ({
@@ -3461,5 +3461,312 @@ describe("summary_chip", () => {
     expect(chip(el).style.background).toBe("var(--red-color, red)");
     const off = await mountWith({ tabs }, { states });
     expect(chip(off)).toBeNull();
+  });
+});
+
+// Home Assistant keeps an opened view in memory and puts the same element back
+// when it's shown again (issue #243).
+describe("returning to the view", () => {
+  const tabs = ["One", "Two", "Three"].map((name) => ({ name, card: { type: "markdown" } }));
+  const tick = () => new Promise((r) => setTimeout(r, 0));
+  const frame = () => new Promise((r) => requestAnimationFrame(() => r(undefined)));
+  const settle = async (el: any) => {
+    for (let i = 0; i < 4; i++) {
+      await el.updateComplete;
+      await tick();
+    }
+    await frame();
+    await el.updateComplete;
+  };
+
+  let savedHelpers: any;
+  beforeEach(() => {
+    savedHelpers = (window as any).loadCardHelpers;
+    // Grouped tabs need real nested decks.
+    (window as any).loadCardHelpers = async () => ({
+      createCardElement: (config: any) => {
+        const el = document.createElement(config.type === "custom:tabdeck-card" ? "tabdeck-card" : "div") as any;
+        if (config.type === "custom:tabdeck-card") el.setConfig(config);
+        else el.getCardSize = () => 3;
+        return el;
+      },
+    });
+    document.body.innerHTML = "";
+    localStorage.clear();
+    history.replaceState(null, "", "/lovelace/home");
+  });
+  afterEach(() => {
+    (window as any).loadCardHelpers = savedHelpers;
+    document.body.innerHTML = "";
+    history.replaceState(null, "", "/lovelace/home");
+    vi.restoreAllMocks();
+  });
+
+  async function inView(raw: any, hass: any = { states: {} }) {
+    await import("./tabdeck-card");
+    const view = document.createElement("hui-view");
+    const column = document.createElement("div");
+    const el = document.createElement("tabdeck-card") as any;
+    el.setConfig({ tabs, ...raw });
+    column.appendChild(el);
+    view.attachShadow({ mode: "open" }).appendChild(column);
+    document.body.appendChild(view);
+    el.hass = hass;
+    await settle(el);
+    const back = async () => {
+      view.remove();
+      document.body.appendChild(view);
+      await settle(el);
+    };
+    return { el, view, column, back };
+  }
+  const nested = (el: any, original: number) => el._manager.get(original);
+
+  it("starts on default_tab again, in the first render, with the same cards", async () => {
+    const { el, view } = await inView({ default_tab: 1 });
+    const cards = tabs.map((_, i) => nested(el, i));
+    el.selectTab(2);
+    await settle(el);
+    view.remove();
+    document.body.appendChild(view);
+    expect(el.selectedTab).toBe("Two");
+    await el.updateComplete;
+    const panels = [...el.shadowRoot.querySelectorAll(".panel")] as HTMLElement[];
+    expect(panels.map((p) => p.hasAttribute("hidden"))).toEqual([true, false, true]);
+    cards.forEach((c, i) => expect(nested(el, i)).toBe(c));
+  });
+
+  it("keeps the open tab when only the card or its column is moved", async () => {
+    const { el, view, column } = await inView({});
+    el.selectTab(2);
+    column.removeChild(el);
+    await frame();
+    column.appendChild(el);
+    await settle(el);
+    expect(el.selectedTab).toBe("Three");
+    column.remove();
+    view.shadowRoot!.appendChild(column);
+    await settle(el);
+    expect(el.selectedTab).toBe("Three");
+  });
+
+  it("keeps the open tab outside a hui-view", async () => {
+    const { el } = await inView({});
+    document.body.appendChild(el);
+    el.selectTab(2);
+    el.remove();
+    document.body.appendChild(el);
+    await settle(el);
+    expect(el.selectedTab).toBe("Three");
+  });
+
+  it("keeps the open tab with remember: browser, url and entity", async () => {
+    const hass = { states: { "input_number.tab": { state: "2" } }, callService: vi.fn() };
+    for (const cfg of [{ remember: "browser" }, { remember: "url" }, { remember: "entity", remember_entity: "input_number.tab" }]) {
+      const { el, view, back } = await inView(cfg, hass);
+      el.selectTab(2);
+      await back();
+      expect(el.selectedTab).toBe("Three");
+      view.remove();
+      history.replaceState(null, "", "/lovelace/home");
+    }
+  });
+
+  it("uses the current default_if result, also when hass follows the attach", async () => {
+    const guest = (state: string) => ({ states: { "input_boolean.guest": { state } } });
+    const withIf = [tabs[0], { ...tabs[1], default_if: [{ condition: "state", entity: "input_boolean.guest", state: "on" }] }, tabs[2]];
+    const { el, view, back } = await inView({ tabs: withIf }, guest("off"));
+    el.selectTab(2);
+    view.remove();
+    el.hass = guest("on");
+    document.body.appendChild(view);
+    expect(el.selectedTab).toBe("Two");
+    await settle(el);
+    // Home Assistant attaches the view first and sets hass right after.
+    el.selectTab(2);
+    view.remove();
+    document.body.appendChild(view);
+    el.hass = guest("off");
+    await el.updateComplete;
+    expect(el.selectedTab).toBe("One");
+    // Later updates leave the person's pick alone.
+    el.selectTab(2);
+    el.hass = guest("on");
+    await settle(el);
+    expect(el.selectedTab).toBe("Three");
+    el.hass = guest("off");
+    await back();
+    el.selectTab(2);
+    el.hass = guest("on");
+    expect(el.selectedTab).toBe("Three");
+  });
+
+  it("falls back to the first unlocked tab when the default tab has a PIN", async () => {
+    const { el, back } = await inView({ tabs: [{ ...tabs[0], pin: "1234" }, tabs[1], tabs[2]] });
+    el.selectTab(2);
+    await back();
+    expect(el.selectedTab).toBe("Two");
+  });
+
+  it("history: keeps the tab on Back (a tagged entry), resets on a fresh one", async () => {
+    const { el, view } = await inView({ history: true });
+    el.selectTab(2);
+    expect(history.state.tabdeck[el._cardKey]).toBe(2);
+    const tagged = history.state;
+    const go = async (state: any) => {
+      view.remove();
+      history.pushState(state, "", "/lovelace/home");
+      document.body.appendChild(view);
+      await settle(el);
+    };
+    await go(tagged);
+    expect(el.selectedTab).toBe("Three");
+    await go(null);
+    expect(el.selectedTab).toBe("One");
+    expect(history.state.tabdeck[el._cardKey]).toBe(0);
+  });
+
+  const grouped = [tabs[0], { name: "Floor", children: [{ name: "Kitchen", card: { type: "a" } }, { name: "Bedroom", card: { type: "b" } }] }];
+
+  it("resets a grouped child with its outer deck, and keeps it when the outer deck keeps its tab", async () => {
+    for (const [cfg, outer, child] of [
+      [{}, "One", "Kitchen"],
+      [{ remember: "url" }, "Floor", "Bedroom"],
+      // The entry is still tagged, as after Back.
+      [{ history: true }, "Floor", "Bedroom"],
+    ] as const) {
+      const { el, view, back } = await inView({ ...cfg, tabs: grouped });
+      el.selectTab(1);
+      await settle(nested(el, 1));
+      nested(el, 1).selectTab(1);
+      await back();
+      await settle(nested(el, 1));
+      expect(el.selectedTab).toBe(outer);
+      expect(nested(el, 1).selectedTab).toBe(child);
+      view.remove();
+      history.replaceState(null, "", "/lovelace/home");
+    }
+  });
+
+  it("drops a menu group's child subtitle, since the child starts again too", async () => {
+    const { el, back } = await inView({ tabs: [tabs[0], { ...grouped[1], children_display: "menu" }] });
+    el.selectTab(1);
+    await settle(nested(el, 1));
+    nested(el, 1).selectTab(1);
+    await settle(el);
+    const subtitle = () => el.shadowRoot.querySelector("tabdeck-tabbar").items[1].subtitle;
+    expect(subtitle()).toBe("Bedroom");
+    await back();
+    expect(subtitle()).toBeUndefined();
+  });
+
+  it("share_button: a link opens both levels on return, also when hass follows", async () => {
+    const { el, view } = await inView({ share_button: true, tabs: grouped });
+    const changed = vi.fn();
+    el.addEventListener("tabdeck-tab-changed", changed);
+    view.remove();
+    history.replaceState(null, "", "/lovelace/home#tab=floor/bedroom");
+    document.body.appendChild(view);
+    el.hass = { states: {} };
+    await settle(el);
+    await settle(nested(el, 1));
+    expect(el.selectedTab).toBe("Floor");
+    expect(nested(el, 1).selectedTab).toBe("Bedroom");
+    expect(changed).not.toHaveBeenCalled();
+  });
+
+  it("does not reset while editing, with scroll_spy, or after a hidden page", async () => {
+    const edit = await inView({});
+    edit.el.selectTab(2);
+    edit.el.editMode = true;
+    await edit.back();
+    expect(edit.el.selectedTab).toBe("Three");
+    edit.view.remove();
+
+    const spy = await inView({ scroll_spy: true });
+    spy.el._selected = 2;
+    await spy.back();
+    expect(spy.el.selectedTab).toBe("Three");
+    spy.view.remove();
+
+    const hidden = await inView({});
+    hidden.el.selectTab(2);
+    const state = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+    hidden.view.remove();
+    state.mockReturnValue("visible");
+    document.body.appendChild(hidden.view);
+    await settle(hidden.el);
+    expect(hidden.el.selectedTab).toBe("Three");
+  });
+
+  it("is silent: no animation, action or event; the next switch has them", async () => {
+    const had = Object.getOwnPropertyDescriptor(Element.prototype, "animate");
+    const animate = vi.fn(() => ({ cancel() {} }));
+    (Element.prototype as any).animate = animate;
+    try {
+      const action = { action: "fire-dom-event" };
+      const { el, back } = await inView({
+        transition: "slide",
+        tabs: tabs.map((t) => ({ ...t, enter_action: action, leave_action: action })),
+      });
+      const run = vi.spyOn(el, "_runAction");
+      const changed = vi.fn();
+      el.addEventListener("tabdeck-tab-changed", changed);
+      const quiet = async () => {
+        animate.mockClear();
+        run.mockClear();
+        changed.mockClear();
+        await back();
+        expect(el.selectedTab).toBe("One");
+        expect(animate).not.toHaveBeenCalled();
+        expect(run).not.toHaveBeenCalled();
+        expect(changed).not.toHaveBeenCalled();
+      };
+      el.selectTab(2);
+      await settle(el);
+      await quiet();
+      // Already on the start tab: nothing left over for the next switch.
+      await quiet();
+      el.selectTab(1);
+      await settle(el);
+      expect(animate).toHaveBeenCalled();
+      expect(run).toHaveBeenCalled();
+      expect(changed).toHaveBeenCalledTimes(1);
+    } finally {
+      if (had) Object.defineProperty(Element.prototype, "animate", had);
+      else delete (Element.prototype as any).animate;
+    }
+  });
+
+  it("clears what belonged to the tab that was open", async () => {
+    const { el, back } = await inView({ last_tab_button: true, compare: true });
+    el.selectTab(2);
+    el.compareTab(1);
+    el._share = { url: "x", copied: true };
+    el._pinFor = { index: 1, error: false };
+    el._pendingAuto = { tab: el._visibleTabs()[1], persist: false };
+    await back();
+    for (const k of ["_lastTab", "_compareTab", "_pipTab", "_share", "_pinFor", "_pendingAuto"]) expect(el[k]).toBeUndefined();
+    expect(el._previewIndex).toBe(-1);
+  });
+
+  it("a running takeover stays open and goes back to the start tab; a finished one is dropped", async () => {
+    const { el, view, back } = await inView({});
+    el.selectTab(2);
+    el._startTakeover("Two", 60);
+    await back();
+    expect(el.selectedTab).toBe("Two");
+    expect(el._takeover.from.name).toBe("One");
+    el._endTakeover(true);
+    expect(el.selectedTab).toBe("One");
+
+    el.selectTab(2);
+    el._startTakeover("Two", 60);
+    view.remove();
+    el._takeover = { ...el._takeover, until: Date.now() - 1 };
+    document.body.appendChild(view);
+    await settle(el);
+    expect(el._takeover).toBeUndefined();
+    expect(el.selectedTab).toBe("One");
   });
 });
