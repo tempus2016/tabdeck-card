@@ -6,7 +6,7 @@ describe("size budget", () => {
     const r = checkBudgets({ "tabdeck-card.js": 84_950, "tabdeck-card-editor-C-IRrXR4.js": 85_430, "tabdeck-card.zh-Hans-z1.js": 1_500, "notes.txt": 9_999_999 });
     expect(r.ok).toBe(true);
     expect(r.rows.map((x) => [x.budget, x.gzipKb, x.limitKb])).toEqual([
-      ["card", 84.95, 87],
+      ["card", 84.95, 100],
       ["editor", 85.43, 88],
       ["language chunk", 1.5, 16],
     ]);

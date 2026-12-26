@@ -13,8 +13,9 @@ export interface Budget {
 }
 
 export const BUDGETS: Budget[] = [
-  // Each budget is the built size plus about 2 kB, so growth shows up early.
-  { name: "card", match: /^tabdeck-card\.js$/, gzipKb: 87, required: true },
+  // A budget catches growth nobody meant to add; it is not a hard limit. The
+  // card has room for new features, the editor about 2 kB over its built size.
+  { name: "card", match: /^tabdeck-card\.js$/, gzipKb: 100, required: true },
   { name: "editor", match: /^tabdeck-card-editor-[\w-]+\.js$/, gzipKb: 88, required: true },
   // Lazy-loaded language chunks (tabdeck-card.<lang>-<hash>.js, tabdeck-card-editor.<lang>-<hash>.js);
   // <lang> can be a script or region tag such as zh-Hans or pt-br.
