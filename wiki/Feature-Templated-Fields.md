@@ -24,6 +24,18 @@ tabs:
 
 ![Garage tab turns red with an open-door icon](images/feature-templated-fields.png)
 
+## Different text per user
+
+Templates can use `user`, the **name** of the logged-in user as shown in Home Assistant's user settings (not the user id). It works in every Tabdeck template, including badges and `template` conditions.
+
+```yaml
+- name: "{{ 'My room' if user == 'Alex' else 'Alex' }}"
+  icon: mdi:bed
+  card: { ... }
+```
+
+To show or hide a whole tab per user, use a [`user` visibility condition](Tab-Visibility#user) instead.
+
 ## Behaviour
 
 - Templates are rendered **server-side** over the websocket (the same engine as [template badges](Badges#template-badge)), and update the moment their inputs change.

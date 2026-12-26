@@ -268,6 +268,9 @@ rendered server-side by Home Assistant and updated live. A tab with a
 template visibility condition stays hidden until the template first renders
 truthy (and is hidden again if the template errors).
 
+Every template can use `user`, the name of the logged-in user:
+`{{ 'My room' if user == 'Alex' else 'Alex' }}`.
+
 ## Theming
 
 The card inherits your Home Assistant theme by default. Fine-tune via CSS

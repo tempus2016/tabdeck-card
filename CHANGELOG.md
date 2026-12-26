@@ -9,6 +9,15 @@ section below as its release notes (see `.github/workflows/release.yml`).
 
 - **Other plugins can tell whether a deck swipes.** The tab content (`#tabdeck-panel`) has the class `swipes` while `swipe` is on. A plugin that changes the dashboard view on a swipe can use it to leave only those decks alone, with the selector `#tabdeck-panel.swipes`. On a deck without `swipe`, a swipe can still change the view. See [Swiping between views too](https://github.com/tempus2016/tabdeck-card/wiki/Feature-Gestures#swiping-between-views-too).
 
+- **Templates can tell who is logged in.** Every template can now use `user`, the name of the logged-in user as shown in Home Assistant's user settings. That lets one tab read differently per person. Until now `user` was empty in Tabdeck templates, so a test such as `user == 'Alex'` was always false. It works wherever a template does: `name`, `icon`, `color`, badges, `template` conditions and `auto_tabs`. Templates that don't use `user` render as before. To show or hide a whole tab per user, a [`user` visibility condition](https://github.com/tempus2016/tabdeck-card/wiki/Tab-Visibility#user) is still the simpler choice. See [Different text per user](https://github.com/tempus2016/tabdeck-card/wiki/Feature-Templated-Fields#different-text-per-user). ([#242](https://github.com/tempus2016/tabdeck-card/pull/242))
+
+  ```yaml
+  tabs:
+    - name: "{{ 'My room' if user == 'Alex' else 'Alex' }}"
+      icon: mdi:bed
+      card: { ... }
+  ```
+
 ## v1.7.0 — 2026-12-02
 
 This release adds one feature and a set of security fixes. A `#tab=` link can now open a tab inside a grouped tab, such as `#tab=ground-floor/kitchen`. A deck also follows a link while it is on screen, so a card's `navigate` action can switch it to the right floor and room without a reload. The fixes come from a review of the whole card: text from notifications, repairs and device names can no longer act as a template in generated tabs, and a few options that took colours or patterns now refuse values that could inject styles or slow the page down. Two dependencies were updated.
