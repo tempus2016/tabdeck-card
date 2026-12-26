@@ -353,7 +353,7 @@ export class TabdeckCard extends LitElement {
     this._syncRefreshTimer();
     this._syncWidthObserver();
     this._syncOrientation();
-    // disconnectedCallback dropped the template subscriptions. Restore them
+    // disconnectedCallback paused the template subscriptions. Restore them
     // now: a quiet instance may not send a new hass for a long time.
     if (this._hass) {
       this._syncTemplates();
@@ -551,8 +551,8 @@ export class TabdeckCard extends LitElement {
     this._refreshTimer = undefined;
     this._dockObserver?.disconnect();
     this._dockObserver = undefined;
-    this._templates?.destroy();
-    this._templates = undefined;
+    // Keeps the last rendered values, so they show at once on return.
+    this._templates?.pause();
     this._stopCompanion();
     this._unsubscribeRemote();
   }
@@ -1956,7 +1956,10 @@ export class TabdeckCard extends LitElement {
   private async _syncGeneratedTabs(): Promise<void> {
     const auto = this._config?.auto_tabs;
     if (!auto || !this._manager) return;
-    let items = auto.source && CLIENT_SOURCES.includes(auto.source) ? this._clientItems : this._templates?.result(auto.template);
+    const client = !!auto.source && CLIENT_SOURCES.includes(auto.source);
+    // Not answered yet (another template was first): keep the current tabs.
+    if (!client && this._templates?.pending(auto.template)) return;
+    let items = client ? this._clientItems : this._templates?.result(auto.template);
     // Areas source: use each area's icon from HA's area registry.
     const areas = (this._hass as any)?.areas;
     if (auto.source === "areas" && Array.isArray(items) && areas) {
@@ -4217,7 +4220,7 @@ export class TabdeckCard extends LitElement {
   // (empty/pending → unset), or the plain string as-is.
   private _text(value?: string): string | undefined {
     if (!isTemplate(value)) return value;
-    const r = this._templates?.result(value!);
+    const r = this._templates?.display(value!);
     return r === undefined || r === null || String(r).trim() === "" ? undefined : String(r).trim();
   }
 
@@ -4261,7 +4264,7 @@ export class TabdeckCard extends LitElement {
       return spec && this._hass ? countBadge(spec, this._hass) : undefined;
     }
     if (isTemplate(badge)) {
-      const r = this._templates?.result(badge);
+      const r = this._templates?.display(badge);
       return r === undefined || r === null ? undefined : String(r);
     }
     if (!this._hass) return undefined;

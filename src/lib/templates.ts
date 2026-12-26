@@ -69,6 +69,8 @@ interface Entry {
 export class TemplateRenderer extends EventTarget {
   private _subscribe: SubscribeFn;
   private _entries = new Map<string, Entry>();
+  // Results from before pause(), for display only, until a new answer arrives.
+  private _last = new Map<string, any>();
 
   constructor(subscribe: SubscribeFn) {
     super();
@@ -85,6 +87,7 @@ export class TemplateRenderer extends EventTarget {
         this._entries.delete(tpl);
       }
     }
+    for (const tpl of this._last.keys()) if (!desired.has(tpl)) this._last.delete(tpl);
 
     for (const tpl of desired) {
       if (this._entries.has(tpl)) continue;
@@ -93,12 +96,17 @@ export class TemplateRenderer extends EventTarget {
       entry.unsub = this._subscribe(
         tpl,
         (result) => {
+          // A late message from a dropped subscription.
+          if (this._entries.get(tpl) !== entry) return;
+          this._last.delete(tpl);
           entry.result = result;
           entry.hasResult = true;
           entry.error = false;
           this.dispatchEvent(new CustomEvent("change", { detail: { template: tpl } }));
         },
         () => {
+          if (this._entries.get(tpl) !== entry) return;
+          this._last.delete(tpl);
           entry.error = true;
           entry.hasResult = false;
           entry.result = undefined;
@@ -115,6 +123,20 @@ export class TemplateRenderer extends EventTarget {
     return e.result;
   }
 
+  // The value to show: like result(), but after pause() the last rendered value
+  // stands in until the new one arrives. Never use it for conditions.
+  display(tpl: string): any {
+    const e = this._entries.get(tpl);
+    if (e?.hasResult) return e.result;
+    return e?.error ? undefined : this._last.get(tpl);
+  }
+
+  // Tracked, with neither a result nor an error yet.
+  pending(tpl: string): boolean {
+    const e = this._entries.get(tpl);
+    return !!e && !e.hasResult && !e.error;
+  }
+
   // Fail-closed boolean: false until a truthy value has rendered.
   boolean(tpl: string): boolean {
     const e = this._entries.get(tpl);
@@ -122,8 +144,19 @@ export class TemplateRenderer extends EventTarget {
     return asBool(e.result);
   }
 
+  // Drop every subscription but keep the results for display(). track()
+  // subscribes again.
+  pause(): void {
+    for (const [tpl, e] of this._entries) {
+      e.unsub();
+      if (e.hasResult) this._last.set(tpl, e.result);
+    }
+    this._entries.clear();
+  }
+
   destroy(): void {
     for (const e of this._entries.values()) e.unsub();
     this._entries.clear();
+    this._last.clear();
   }
 }

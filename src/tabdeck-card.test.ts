@@ -375,6 +375,138 @@ describe("tabdeck-card templates", () => {
     expect(el.shadowRoot.querySelector("tabdeck-tabbar").items[0].badge).toBe("5");
   });
 
+  // Home Assistant detaches the card when its view is left, and on return sets
+  // hass and attaches the same element again.
+  async function leaveAndReturn(el: any, hass: any) {
+    el.remove();
+    el.hass = { ...hass };
+    document.body.appendChild(el);
+    await el.updateComplete;
+  }
+  // The newest subscription for a template (older ones are unsubscribed).
+  const newest = (subs: any[], match: string) => subs.filter((s) => s.template.includes(match)).at(-1)!;
+
+  it("keeps the last rendered values on return to the view until new ones arrive", async () => {
+    const { hass, subs, push } = hassWithTemplates();
+    const el = await mountWith(
+      {
+        tabs: [
+          {
+            name: "{{ t_name }}",
+            icon: "{{ t_icon }}",
+            color: "{{ t_color }}",
+            badge: "{{ t_badge }}",
+            card: { type: "markdown" },
+          },
+        ],
+      },
+      hass,
+    );
+    const item = () => el.shadowRoot.querySelector("tabdeck-tabbar").items[0];
+    expect(item().name).toBeUndefined(); // first load: blank until the first answer
+    expect(item().badge).toBeUndefined();
+    push("t_name", { result: "Garage" });
+    push("t_icon", { result: "mdi:garage" });
+    push("t_color", { result: "red" });
+    push("t_badge", { result: 0 });
+    await el.updateComplete;
+    const before = { name: item().name, icon: item().icon, color: item().color, badge: item().badge };
+    expect(before).toMatchObject({ name: "Garage", icon: "mdi:garage", badge: "0" });
+    expect(before.color).toBeTruthy();
+
+    await leaveAndReturn(el, hass);
+    expect(subs).toHaveLength(8);
+    expect(item()).toMatchObject(before);
+
+    newest(subs, "t_name").cb({ result: "Garage (open)" });
+    newest(subs, "t_badge").cb({ result: 3 });
+    newest(subs, "t_icon").cb({ result: "" });
+    newest(subs, "t_color").cb({ error: "TemplateError: bad" });
+    await el.updateComplete;
+    expect(item().name).toBe("Garage (open)");
+    expect(item().badge).toBe("3");
+    expect(item().icon).toBeUndefined();
+    expect(item().color).toBeUndefined();
+  });
+
+  it("keeps a template-condition tab hidden on return until a fresh true result", async () => {
+    const { hass, subs, push } = hassWithTemplates();
+    const tpl = "{{ t_shared }}";
+    const el = await mountWith(
+      {
+        tabs: [
+          // The same template as a display field must not open the condition.
+          { name: "A", badge: tpl, card: { type: "markdown" } },
+          { name: "B", card: { type: "light" }, visibility: [{ condition: "template", value_template: tpl }] },
+        ],
+      },
+      hass,
+    );
+    const items = () => el.shadowRoot.querySelector("tabdeck-tabbar").items;
+    push("t_shared", { result: "on" });
+    await el.updateComplete;
+    expect(items()).toHaveLength(2);
+
+    await leaveAndReturn(el, hass);
+    expect(items()).toHaveLength(1);
+    expect(items()[0].badge).toBe("on");
+    newest(subs, "t_shared").cb({ result: "on" });
+    await el.updateComplete;
+    expect(items()).toHaveLength(2);
+  });
+
+  it("keeps generated tabs on return when another template answers first", async () => {
+    const { hass, subs, push } = hassWithTemplates();
+    const el = await mountWith(
+      {
+        tabs: [{ name: "Home", badge: "{{ t_badge }}", card: { type: "markdown" } }],
+        auto_tabs: { template: "{{ t_list }}", tab_template: { name: "{{ item }}", card: { type: "light" } } },
+      },
+      hass,
+    );
+    const names = () => el.shadowRoot.querySelector("tabdeck-tabbar").items.map((i: any) => i.name);
+    const settle = async () => {
+      await new Promise((r) => setTimeout(r, 0));
+      await el.updateComplete;
+    };
+    push("t_list", { result: ["a", "b"] });
+    await settle();
+    expect(names()).toEqual(["Home", "a", "b"]);
+
+    await leaveAndReturn(el, hass);
+    newest(subs, "t_badge").cb({ result: 1 });
+    await settle();
+    expect(names()).toEqual(["Home", "a", "b"]);
+    // A real empty list still removes them.
+    newest(subs, "t_list").cb({ result: [] });
+    await settle();
+    expect(names()).toEqual(["Home"]);
+
+    // So does an error.
+    newest(subs, "t_list").cb({ result: ["c"] });
+    await settle();
+    expect(names()).toEqual(["Home", "c"]);
+    await leaveAndReturn(el, hass);
+    newest(subs, "t_list").cb({ error: "TemplateError: bad" });
+    await settle();
+    expect(names()).toEqual(["Home"]);
+  });
+
+  it("does not carry a rendered value over to a new config", async () => {
+    const { hass, push } = hassWithTemplates();
+    const tabs = [{ name: "A", badge: "{{ t_badge }}", card: { type: "markdown" } }];
+    const el = await mountWith({ tabs }, hass);
+    push("t_badge", { result: 7 });
+    await el.updateComplete;
+    const item = () => el.shadowRoot.querySelector("tabdeck-tabbar").items[0];
+    expect(item().badge).toBe("7");
+    el.setConfig({ tabs: [{ ...tabs[0], name: "New" }] });
+    await new Promise((r) => setTimeout(r, 0));
+    await el.updateComplete;
+    expect(item().name).toBe("New");
+    expect(item().badge).toBeUndefined();
+  });
+
   it("hides a tab with a template condition until it renders true", async () => {
     const { hass, push } = hassWithTemplates();
     const el = await mountWith(

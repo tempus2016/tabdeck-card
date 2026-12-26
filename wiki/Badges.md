@@ -223,6 +223,7 @@ tabs: [ ... ]
 - A plain string that is neither an entity id nor a template is shown verbatim.
 - An empty or unresolved template renders no badge (rather than `unknown`).
 - Template badges update automatically when their inputs change.
+- When you leave a dashboard view and come back, a template badge keeps its last value until the new one arrives.
 
 ## Numeric formatting: `badge_format`
 
