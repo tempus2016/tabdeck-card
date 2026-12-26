@@ -407,6 +407,7 @@ const fr: Record<string, string> = {
   "whatsnew.1_5_0": "Les noms de couleur et le sélecteur de couleur de Home Assistant, du texte qui reste lisible sur les couleurs pleines, six nouveaux préréglages et des onglets avec photo, icône animée et police propre.",
   "whatsnew.1_6_0": "L'éditeur peut annuler et rétablir, ouvre les réglages d'un onglet quand vous cliquez dessus dans l'aperçu, vérifie la configuration, l'explique simplement, modifie plusieurs onglets à la fois, suggère des icônes et crée des onglets à partir de vos pièces.",
   "whatsnew.1_7_0": "Un lien #tab= peut ouvrir un onglet à l'intérieur d'un onglet groupé, comme #tab=ground-floor/kitchen, et une action navigate change désormais l'onglet sur la vue déjà ouverte.",
+  "whatsnew.1_8_0": "Les modèles peuvent utiliser le nom de l'utilisateur connecté, pour qu'un onglet affiche un texte différent selon la personne, et un deck s'ouvre de nouveau sur son onglet de départ quand vous revenez à sa vue.",
   "editor.global.companion": "Entité Companion",
   "editor.global.usage_stats": "Statistiques d'usage toutes les",
   "editor.opt.debug.": "Désactivé",

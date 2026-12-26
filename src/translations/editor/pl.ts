@@ -407,6 +407,7 @@ const pl: Record<string, string> = {
   "whatsnew.1_5_0": "Nazwy kolorów i selektor kolorów Home Assistant, tekst czytelny na pełnych kolorach, sześć nowych presetów oraz karty ze zdjęciami, animowanymi ikonami i własną czcionką.",
   "whatsnew.1_6_0": "Edytor potrafi cofać i ponawiać, otwiera ustawienia karty po kliknięciu jej w podglądzie, sprawdza konfigurację, objaśnia ją prostymi słowami, edytuje kilka kart naraz, podpowiada ikony i tworzy karty z pomieszczeń.",
   "whatsnew.1_7_0": "Link #tab= może otworzyć kartę wewnątrz karty grupującej, np. #tab=ground-floor/kitchen, a akcja navigate przełącza teraz kartę także w już otwartym widoku.",
+  "whatsnew.1_8_0": "Szablony mogą używać nazwy zalogowanego użytkownika, więc karta może mieć inny tekst dla każdej osoby, a deck znów otwiera się na karcie startowej po powrocie do widoku.",
   "editor.global.companion": "Encja Companion",
   "editor.global.usage_stats": "Statystyki użycia co",
   "editor.opt.debug.": "Wył.",
