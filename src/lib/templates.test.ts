@@ -127,4 +127,99 @@ describe("TemplateRenderer", () => {
     r.destroy();
     for (const u of unsubs) expect(u).toHaveBeenCalledTimes(1);
   });
+
+  it("pause() unsubscribes everything and keeps results for display only", () => {
+    const { subscribe, subs } = fakeSubscribe();
+    const r = new TemplateRenderer(subscribe);
+    r.track(["{{ a }}", "{{ b }}"]);
+    subs.get("{{ a }}")!.onResult("on");
+    const unsubs = [...subs.values()].map((s) => s.unsub);
+    r.pause();
+    for (const u of unsubs) expect(u).toHaveBeenCalledTimes(1);
+    r.track(["{{ a }}", "{{ b }}"]);
+    expect(r.display("{{ a }}")).toBe("on");
+    expect(r.display("{{ b }}")).toBeUndefined();
+    expect(r.result("{{ a }}")).toBeUndefined();
+    expect(r.boolean("{{ a }}")).toBe(false);
+  });
+
+  it("a fresh result replaces the last one, even when falsy, and an error clears it", () => {
+    const { subscribe, subs } = fakeSubscribe();
+    const r = new TemplateRenderer(subscribe);
+    const all = ["{{ a }}", "{{ b }}", "{{ c }}"];
+    r.track(all);
+    for (const t of all) subs.get(t)!.onResult("old");
+    r.pause();
+    r.track(all);
+    subs.get("{{ a }}")!.onResult("new");
+    subs.get("{{ b }}")!.onResult(null);
+    subs.get("{{ c }}")!.onError();
+    expect(r.display("{{ a }}")).toBe("new");
+    expect(r.display("{{ b }}")).toBeNull();
+    expect(r.display("{{ c }}")).toBeUndefined();
+    // The error also holds for the next return.
+    r.pause();
+    r.track(all);
+    expect(r.display("{{ b }}")).toBeNull();
+    expect(r.display("{{ c }}")).toBeUndefined();
+  });
+
+  it("keeps the last result when paused again before an answer", () => {
+    const { subscribe, subs } = fakeSubscribe();
+    const r = new TemplateRenderer(subscribe);
+    r.track(["{{ a }}"]);
+    subs.get("{{ a }}")!.onResult(0);
+    r.pause();
+    r.track(["{{ a }}"]);
+    r.pause();
+    r.track(["{{ a }}"]);
+    expect(r.display("{{ a }}")).toBe(0);
+  });
+
+  it("ignores late messages from an old subscription", () => {
+    const { subscribe, subs } = fakeSubscribe();
+    const r = new TemplateRenderer(subscribe);
+    const onChange = vi.fn();
+    r.track(["{{ a }}"]);
+    const old = subs.get("{{ a }}")!;
+    old.onResult("x");
+    r.addEventListener("change", onChange);
+    r.pause();
+    old.onResult("late");
+    old.onError();
+    expect(r.display("{{ a }}")).toBe("x");
+    r.track(["{{ a }}"]);
+    old.onResult("late");
+    old.onError();
+    expect(r.display("{{ a }}")).toBe("x");
+    expect(r.pending("{{ a }}")).toBe(true);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it("destroy() and track() without the template drop the last result", () => {
+    const { subscribe, subs } = fakeSubscribe();
+    const r = new TemplateRenderer(subscribe);
+    r.track(["{{ a }}"]);
+    subs.get("{{ a }}")!.onResult("x");
+    r.pause();
+    r.track([]);
+    expect(r.display("{{ a }}")).toBeUndefined();
+    r.track(["{{ a }}"]);
+    subs.get("{{ a }}")!.onResult("x");
+    r.pause();
+    r.destroy();
+    expect(r.display("{{ a }}")).toBeUndefined();
+  });
+
+  it("pending() is true only between track() and the first answer", () => {
+    const { subscribe, subs } = fakeSubscribe();
+    const r = new TemplateRenderer(subscribe);
+    expect(r.pending("{{ a }}")).toBe(false);
+    r.track(["{{ a }}", "{{ b }}"]);
+    expect(r.pending("{{ a }}")).toBe(true);
+    subs.get("{{ a }}")!.onResult(null);
+    subs.get("{{ b }}")!.onError();
+    expect(r.pending("{{ a }}")).toBe(false);
+    expect(r.pending("{{ b }}")).toBe(false);
+  });
 });

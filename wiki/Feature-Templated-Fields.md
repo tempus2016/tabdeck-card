@@ -40,7 +40,8 @@ To show or hide a whole tab per user, use a [`user` visibility condition](Tab-Vi
 
 - Templates are rendered **server-side** over the websocket (the same engine as [template badges](Badges#template-badge)), and update the moment their inputs change.
 - An **empty** result (e.g. the `else ''` branch above) counts as *unset*: `color` falls back to the normal colour, and `icon` shows no icon.
-- While a template is still rendering (the first moment after load), the field is treated as unset.
+- On the first load, a field is treated as unset until its template has rendered.
+- When you leave a dashboard view and come back, the last rendered value stays until the new one arrives.
 - Plain strings (no `{{`/`{%`) behave exactly as before, and nothing is subscribed.
 - The [content header](Feature-Header) shows the rendered name and subtitle.
 
