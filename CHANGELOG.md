@@ -24,7 +24,7 @@ This release adds two small features and fixes one bug. Templates can use the na
 
 - **Other plugins can tell whether a deck swipes.** A plugin that changes the dashboard view on a swipe, such as hass-swipe-navigation, used to have no way to see whether a deck uses swipes itself, so you had to exclude every deck or none. The tab content (`#tabdeck-panel`) now has the class `swipes` while `swipe` ("Swipe between tabs" in the editor) is on. Give the plugin the selector `#tabdeck-panel.swipes` to leave only those decks alone. On a deck without `swipe`, a swipe can still change the view. The class has no styles, so nothing looks different. See [Swiping between views too](https://github.com/tempus2016/tabdeck-card/wiki/Feature-Gestures#swiping-between-views-too). ([#241](https://github.com/tempus2016/tabdeck-card/pull/241))
 
-- **The editor's "What's new" note covers 1.7.0 and 1.8.0.** The note for 1.7.0 was added just after that release, so it never reached anyone. The visual editor now shows the one for 1.8.0, in all 20 languages, until you dismiss it. ([#229](https://github.com/tempus2016/tabdeck-card/pull/229), [#246](https://github.com/tempus2016/tabdeck-card/pull/246))
+- **The visual editor shows a "What's new" note for this release.** It sums up 1.8.0 in the editor's language, in all 20 languages, until you dismiss it. 1.7.0 shipped without one: its note was only added afterwards. ([#229](https://github.com/tempus2016/tabdeck-card/pull/229), [#246](https://github.com/tempus2016/tabdeck-card/pull/246))
 
 ## Fixed
 
