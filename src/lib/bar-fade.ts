@@ -9,7 +9,7 @@ export interface FadeEdges {
 }
 
 // Width of the fade, px.
-const FADE = 32;
+export const FADE = 32;
 
 // pos = scrollLeft (negative towards the end in RTL), client/scroll = the
 // bar's clientWidth / scrollWidth.
