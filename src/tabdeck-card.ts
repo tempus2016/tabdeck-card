@@ -3883,6 +3883,7 @@ export class TabdeckCard extends LitElement {
       cfg.content_height === "tallest" && !cfg.scroll_spy && compareAt < 0 ? "tallest" : "",
       compareAt >= 0 ? "comparing" : "",
       scrolls ? "scrolls" : "",
+      cfg.swipe ? "swipes" : "",
       background || (!cfg.scroll_spy && visible.some((t) => t.background)) ? "has-bg" : "",
       this._fullscreen ? "fullscreen" : "",
       cfg.fullscreen && cfg.hide_bar ? "with-fs" : "",

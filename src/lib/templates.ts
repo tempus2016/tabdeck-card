@@ -11,9 +11,12 @@ export type SubscribeFn = (
 
 // A SubscribeFn over Home Assistant's `render_template` websocket command.
 // `getHass` is read per call so a replaced connection is picked up.
+// Templates get a `user` variable: the name of the logged-in user, as in Home
+// Assistant's own markdown card.
 export function makeHassSubscribe(getHass: () => any): SubscribeFn {
   return (template, onResult, onError) => {
-    const conn = getHass()?.connection;
+    const hass = getHass();
+    const conn = hass?.connection;
     if (!conn?.subscribeMessage) {
       onError();
       return () => {};
@@ -26,7 +29,7 @@ export function makeHassSubscribe(getHass: () => any): SubscribeFn {
           if (msg && msg.error !== undefined) onError();
           else onResult(msg?.result);
         },
-        { type: "render_template", template, report_errors: true },
+        { type: "render_template", template, variables: { user: hass.user?.name }, report_errors: true },
       ),
     )
       .then((u: any) => {

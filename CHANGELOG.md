@@ -5,6 +5,19 @@ section below as its release notes (see `.github/workflows/release.yml`).
 
 ## Unreleased
 
+## Added
+
+- **Other plugins can tell whether a deck swipes.** The tab content (`#tabdeck-panel`) has the class `swipes` while `swipe` is on. A plugin that changes the dashboard view on a swipe can use it to leave only those decks alone, with the selector `#tabdeck-panel.swipes`. On a deck without `swipe`, a swipe can still change the view. See [Swiping between views too](https://github.com/tempus2016/tabdeck-card/wiki/Feature-Gestures#swiping-between-views-too).
+
+- **Templates can tell who is logged in.** Every template can now use `user`, the name of the logged-in user as shown in Home Assistant's user settings. That lets one tab read differently per person. Until now `user` was empty in Tabdeck templates, so a test such as `user == 'Alex'` was always false. It works wherever a template does: `name`, `icon`, `color`, badges, `template` conditions and `auto_tabs`. Templates that don't use `user` render as before. To show or hide a whole tab per user, a [`user` visibility condition](https://github.com/tempus2016/tabdeck-card/wiki/Tab-Visibility#user) is still the simpler choice. See [Different text per user](https://github.com/tempus2016/tabdeck-card/wiki/Feature-Templated-Fields#different-text-per-user). ([#242](https://github.com/tempus2016/tabdeck-card/pull/242))
+
+  ```yaml
+  tabs:
+    - name: "{{ 'My room' if user == 'Alex' else 'Alex' }}"
+      icon: mdi:bed
+      card: { ... }
+  ```
+
 ## Fixed
 
 - **A deck starts on its start tab again when you come back to its view.** With `remember: none` (the default) a deck should always open on `default_tab`, or on the tab `default_if` and the other start rules pick. That used to happen only when the page loaded: if you opened another tab, went to a different view and came back, the last tab was still open. Now the deck picks its start tab each time the view is shown again, without playing a transition. Tabs inside a `children:` group start again along with the deck around them. If you prefer to come back to the last open tab, set `remember: browser`. With `history: true`, the browser's Back button still returns to the tab you had open. (for [#243](https://github.com/tempus2016/tabdeck-card/issues/243))
