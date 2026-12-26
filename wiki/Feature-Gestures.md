@@ -54,3 +54,13 @@ What counts as a slider or a map:
 It covers touch swipes, [`swipe_peek`](Feature-Content-Layout#swipe-peek-swipe_peek) and [`swipe_mouse`](Navigation-and-Persistence) drags. To keep the middle of the deck free for every kind of control, use [`swipe_edge`](#edge-swipe-only-swipe_edge) instead (or both).
 
 Some cards, such as the rows of an entities card, already keep their touches to themselves, so they never changed tab even without `swipe_lock`.
+
+## Swiping between views too
+
+A plugin that changes the dashboard view on a swipe can react to the same swipe as the deck. While `swipe` is on, the deck's content has the class `swipes`, so a plugin that takes CSS selectors to ignore can skip just those decks:
+
+```
+#tabdeck-panel.swipes
+```
+
+A swipe on the tab bar, or on a deck without `swipe`, can still change the view.
