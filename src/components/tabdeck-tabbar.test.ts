@@ -863,3 +863,185 @@ describe("bar fade", () => {
     expect(bar.dataset.fade).toBeUndefined();
   });
 });
+
+describe("keeping the open tab in view", () => {
+  const names = () => Array.from({ length: 10 }, (_, i) => ({ name: `Tab ${i + 1}` }));
+  const box = (left: number, width: number) => ({ left, right: left + width, width, top: 0, bottom: 40, height: 40 });
+  const settle = async (el: any) => {
+    await el.updateComplete;
+    await new Promise((r) => setTimeout(r, 0));
+    await el.updateComplete;
+  };
+
+  // jsdom has no layout: a 300 px bar with ten 100 px tabs.
+  async function wideBar(props: Record<string, any> = {}) {
+    const el = document.createElement("tabdeck-tabbar") as any;
+    Object.assign(el, { items: names(), selected: 0, ...props });
+    document.body.appendChild(el);
+    await el.updateComplete;
+    const bar = el.shadowRoot.querySelector(".bar");
+    const state = { left: 0, width: 300 };
+    Object.defineProperty(bar, "scrollLeft", {
+      configurable: true,
+      get: () => state.left,
+      set: (v) => (state.left = Math.min(700, Math.max(0, v))),
+    });
+    bar.getBoundingClientRect = () => box(0, state.width);
+    [...el.shadowRoot.querySelectorAll("tabdeck-tab")].forEach((t: any, i) => {
+      t.getBoundingClientRect = () => box(i * 100 - state.left, state.width && 100);
+    });
+    await settle(el);
+    return { el, bar, state };
+  }
+  const select = async (el: any, index: number) => {
+    el.selected = index;
+    await settle(el);
+  };
+
+  it("scrolls to a newly selected tab, in both directions", async () => {
+    const { el, state } = await wideBar();
+    await select(el, 5);
+    expect(state.left).toBe(332);
+    await select(el, 9);
+    expect(state.left).toBe(700);
+    await select(el, 2);
+    expect(state.left).toBe(168);
+    await select(el, 0);
+    expect(state.left).toBe(0);
+    el.remove();
+  });
+
+  it("new items with the same tab open leave a bar scrolled by hand alone", async () => {
+    const { el, state } = await wideBar();
+    await select(el, 5);
+    state.left = 0;
+    el.items = names();
+    await settle(el);
+    expect(state.left).toBe(0);
+    el.remove();
+  });
+
+  it("new items do reveal the open tab with a bar_limit", async () => {
+    const { el, state } = await wideBar({ limit: 10 });
+    await select(el, 5);
+    state.left = 0;
+    el.items = names();
+    await settle(el);
+    expect(state.left).toBe(332);
+    el.remove();
+  });
+
+  it("reveals again when the scroll buttons make the bar narrower", async () => {
+    const { el, bar, state } = await wideBar({ scrollButtons: true });
+    await select(el, 5);
+    state.left = 0;
+    Object.defineProperty(bar, "scrollWidth", { configurable: true, get: () => 1000 });
+    el.requestUpdate();
+    await settle(el);
+    expect(el.shadowRoot.querySelector(".scroll-btn")).toBeTruthy();
+    expect(state.left).toBe(332);
+    el.remove();
+  });
+
+  it("waits for a hidden bar to get a width", async () => {
+    let resized = () => {};
+    vi.stubGlobal("ResizeObserver", class {
+      constructor(private cb: () => void) {}
+      observe() {
+        resized = this.cb;
+      }
+      disconnect() {}
+    });
+    try {
+      const { el, state } = await wideBar();
+      state.width = 0;
+      await select(el, 5);
+      expect(state.left).toBe(0);
+      state.width = 300;
+      resized();
+      await nextFrame();
+      await nextFrame();
+      expect(state.left).toBe(332);
+      // Done once: a later resize doesn't pull the bar back.
+      state.left = 0;
+      resized();
+      await nextFrame();
+      await nextFrame();
+      expect(state.left).toBe(0);
+      // Still watched after the bar was taken off the page and put back.
+      resized = () => {};
+      el.remove();
+      state.width = 0;
+      document.body.appendChild(el);
+      await settle(el);
+      state.width = 300;
+      resized();
+      await nextFrame();
+      await nextFrame();
+      expect(state.left).toBe(332);
+      el.remove();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("reveals the open tab again, without sliding, when its view is shown again", async () => {
+    const { el, bar, state } = await wideBar();
+    await select(el, 5);
+    await nextFrame();
+    await settle(el);
+    // A browser drops the scroll position of an element taken off the page.
+    el.remove();
+    state.left = 0;
+    bar.scrollTo = vi.fn();
+    document.body.appendChild(el);
+    await settle(el);
+    expect(state.left).toBe(332);
+    expect(bar.scrollTo).not.toHaveBeenCalled();
+    el.remove();
+  });
+
+  it("does not scroll a side bar or a docked bar", async () => {
+    for (const props of [{ position: "left" }, { position: "bottom", dock: true }]) {
+      const { el, state } = await wideBar(props);
+      await select(el, 5);
+      expect(state.left).toBe(0);
+      el.remove();
+    }
+  });
+
+  it("scrolls smoothly, but not with animations off or reduced motion", async () => {
+    const { el, bar, state } = await wideBar();
+    await nextFrame();
+    await settle(el);
+    const scrollTo = vi.fn();
+    bar.scrollTo = scrollTo;
+    await select(el, 5);
+    expect(scrollTo).toHaveBeenCalledWith({ left: 332, behavior: "smooth" });
+    scrollTo.mockClear();
+    el.animated = false;
+    await select(el, 6);
+    expect(state.left).toBe(432);
+    el.animated = true;
+    vi.stubGlobal("matchMedia", () => ({ matches: true }));
+    try {
+      await select(el, 9);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    expect(scrollTo.mock.calls.map(([o]) => o.behavior)).toEqual(["auto"]);
+    el.remove();
+  });
+
+  it("aligns an overflowing bar safely, so its first tabs can be scrolled to", () => {
+    const css = String((customElements.get("tabdeck-tabbar") as any).styles);
+    const rule = (selector: string) => css.split(`${selector} {`)[1].split("}")[0];
+    for (const s of [".bar.style-rail", ".bar.align-center", ".bar.dots"]) {
+      expect(rule(s)).toMatch(/justify-content: center;\s*justify-content: safe center;/);
+    }
+    expect(rule(".bar.align-end")).toMatch(/justify-content: flex-end;\s*justify-content: safe flex-end;/);
+    // A docked bar doesn't scroll: it keeps the plain alignment.
+    expect(rule(":host([dock]) .bar.align-end")).toMatch(/justify-content: flex-end;/);
+    expect(rule(":not(.align-end, .align-justify)")).toMatch(/justify-content: center;/);
+  });
+});

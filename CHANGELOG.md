@@ -5,6 +5,10 @@ section below as its release notes (see `.github/workflows/release.yml`).
 
 ## Unreleased
 
+## Fixed
+
+- **A tab bar with more tabs than fit can be scrolled to every tab, and follows the open one.** On a `top` or `bottom` bar with `style: rail`, `align: center`, `align: end` or `tab_display: dots`, the tabs used to spill past both ends of the bar, so the scroll buttons, touch and the trackpad could not reach the first ones. The bar also stayed where it was when you moved to a tab outside it with the keyboard, the mouse wheel, a swipe or the ⋯ menu, unless `bar_limit` was set. Now an overflowing bar starts at its first tab, and it scrolls by itself to show the tab you open, also when the deck loads or you come back to its view. A bar you scroll by hand stays where you put it until you open another tab (with `bar_limit` it still returns to the open tab when the card updates, as before), and with reduced motion or animations off the bar moves at once instead of sliding. With `bar_limit`, the open tab now also stops short of the edge of the bar. Bars whose tabs fit look the same as before. (for [#248](https://github.com/tempus2016/tabdeck-card/issues/248))
+
 ## v1.8.0 — 2026-12-26
 
 This release adds two small features and fixes one bug. Templates can use the name of the logged-in user, so one tab can read differently per person. Plugins that change the dashboard view on a swipe can tell which decks use swipes themselves. And a deck that doesn't remember its open tab now starts on its start tab again when you come back to its view, not only when the page loads. That fix changes what most decks do when you return to a view: see Upgrading if you prefer to come back to the last open tab.

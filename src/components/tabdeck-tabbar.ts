@@ -9,7 +9,8 @@ import { cssUrl, gradientColors, imageColor, type Rgb } from "../lib/image-color
 import type { BadgeDisplay, TabAlign, TabDisplay, TabPosition, TabStyle } from "../lib/config";
 import { computeIndicatorRect, liquidKeyframes, type IndicatorRect } from "../lib/indicator";
 import { LanguageController, localize } from "../lib/i18n";
-import { fadeEdges, fadeMask } from "../lib/bar-fade";
+import { FADE, fadeEdges, fadeMask } from "../lib/bar-fade";
+import { revealDelta } from "../lib/bar-reveal";
 import "./tabdeck-tab";
 import { isActiveBadge, type ExtraBadge } from "./tabdeck-tab";
 
@@ -254,9 +255,21 @@ export class TabdeckTabbar extends LitElement {
         this._resizeRaf = requestAnimationFrame(() => {
           this._resizeRaf = 0;
           this._position();
+          this._reveal();
         });
       });
+      this._observeBar();
     }
+    // Put back on the page (its view is shown again): the browser dropped the
+    // bar's scroll position.
+    this._revealPending = true;
+    this.resetMotion();
+  }
+
+  // The bar isn't drawn yet the first time; firstUpdated calls this again.
+  private _observeBar(): void {
+    const bar = (this.renderRoot as ParentNode).querySelector(".bar");
+    if (bar) this._resizeObserver?.observe(bar);
   }
 
   disconnectedCallback(): void {
@@ -1007,8 +1020,7 @@ export class TabdeckTabbar extends LitElement {
   }
 
   protected firstUpdated(): void {
-    const bar = (this.renderRoot as ParentNode).querySelector(".bar");
-    if (bar && this._resizeObserver) this._resizeObserver.observe(bar);
+    this._observeBar();
   }
 
   protected updated(changed: PropertyValues): void {
@@ -1026,6 +1038,9 @@ export class TabdeckTabbar extends LitElement {
     this.toggleAttribute("autohidden", this.autohide && this.autohidden && !busy);
     this.toggleAttribute("autohide-down", this.dock || this.position === "bottom");
     this._position();
+    // The scroll buttons make the bar narrower. New items alone don't count
+    // without bar_limit: the card passes a new array on every render.
+    if (changed.has("selected") || (changed.has("_overflow") && this._overflow) || (this.limit > 0 && changed.has("items"))) this._revealPending = true;
     // Tab widths can change in the tabs' own (later) update — e.g. display
     // "active" expands the newly selected tab — so measure again once they settle.
     const tabs = [...this.renderRoot.querySelectorAll("tabdeck-tab")] as LitElement[];
@@ -1035,7 +1050,15 @@ export class TabdeckTabbar extends LitElement {
     Promise.all(tabs.map((t) => t.updateComplete)).then(() => {
       this._position();
       // Tab widths are only right once the tabs have drawn.
-      if (this.limit > 0) this._revealLimited(changed);
+      this._reveal();
+      // bar_limit: open the ⋯ list at the open tab rather than at the top of
+      // a long list.
+      if (this.limit > 0 && changed.has("_menuOpen") && this._menuOpen) {
+        const root = this.renderRoot as ParentNode;
+        const current = root.querySelector(".overflow-item.current") as HTMLElement | null;
+        const list = root.querySelector(".overflow-menu") as HTMLElement | null;
+        if (current && list) list.scrollTop = current.offsetTop - list.clientHeight / 2 + current.offsetHeight / 2;
+      }
     });
     this._updateOverflow();
     this._countHidden();
@@ -1046,26 +1069,20 @@ export class TabdeckTabbar extends LitElement {
     }
   }
 
-  // bar_limit: keep the open tab in view on its page, and open the ⋯ list
-  // at the open tab rather than at the top of a long list.
-  private _revealLimited(changed: PropertyValues): void {
-    const root = this.renderRoot as ParentNode;
-    if (changed.has("selected") || changed.has("items")) {
-      const bar = root.querySelector(".bar") as HTMLElement | null;
-      const tab = this._tabEl(this.selected);
-      if (bar && tab && this._horizontal) {
-        // Screen positions, so it works the same right-to-left.
-        const b = bar.getBoundingClientRect();
-        const r = tab.getBoundingClientRect();
-        if (r.left < b.left) bar.scrollLeft -= b.left - r.left;
-        else if (r.right > b.right) bar.scrollLeft += r.right - b.right;
-      }
-    }
-    if (changed.has("_menuOpen") && this._menuOpen) {
-      const current = root.querySelector(".overflow-item.current") as HTMLElement | null;
-      const list = root.querySelector(".overflow-menu") as HTMLElement | null;
-      if (current && list) list.scrollTop = current.offsetTop - list.clientHeight / 2 + current.offsetHeight / 2;
-    }
+  // Scroll the bar (never the page) to the open tab. Stays pending until the
+  // bar and the tab have a width: a deck can be drawn hidden first.
+  private _revealPending = false;
+  private _reveal(): void {
+    if (!this._revealPending || !this._horizontal || this.dock) return;
+    const bar = (this.renderRoot as ParentNode).querySelector(".bar") as HTMLElement | null;
+    const b = bar?.getBoundingClientRect();
+    const r = this._tabEl(this.selected)?.getBoundingClientRect();
+    if (!bar || !b?.width || !r?.width) return;
+    this._revealPending = false;
+    // Set even when it doesn't move, to stop a smooth scroll to an earlier tab.
+    const left = bar.scrollLeft + revealDelta(b.left, b.right, r.left, r.right, FADE, this.rtl);
+    if (this._ready && this.animated && bar.scrollTo) bar.scrollTo({ left, behavior: reducedMotion() ? "auto" : "smooth" });
+    else bar.scrollLeft = left;
   }
 
   private get _horizontal(): boolean {
@@ -1329,6 +1346,14 @@ export class TabdeckTabbar extends LitElement {
     `;
   }
 
+  // "safe" alignment (rail, center, end, dots): a bar that overflows starts at
+  // its first tab. Without it the first tabs can't be scrolled to. A dock
+  // doesn't scroll, so it keeps the plain alignment.
+  // style rail: a compact icon rail with centered tabs and a rounded selected
+  // highlight, designed to pair with position:left/right + tab_display:icon.
+  // dock: a phone-style navigation bar fixed to the bottom of the screen.
+  // display dots: a centred, borderless row of pagination dots, no indicator.
+  // (These notes are here because comments in the CSS ship in the bundle.)
   static styles = css`
     ${reducedMotionCss}
     :host {
@@ -1448,9 +1473,9 @@ export class TabdeckTabbar extends LitElement {
       min-height: 12px;
       align-self: stretch;
     }
-    /* dots: a centred, borderless row of pagination dots, no indicator. */
     .bar.dots {
       justify-content: center;
+      justify-content: safe center;
       border: none;
       padding: 4px 0;
       gap: 0;
@@ -1458,7 +1483,6 @@ export class TabdeckTabbar extends LitElement {
     .bar.dots .indicator {
       display: none;
     }
-    /* dock: a phone-style navigation bar fixed to the bottom of the screen. */
     :host([dock]) {
       position: fixed;
       left: var(--tabdeck-dock-left, 0);
@@ -1920,13 +1944,12 @@ export class TabdeckTabbar extends LitElement {
       gap: 4px;
       border: none;
     }
-    /* rail: compact icon rail — centered tabs, rounded selected highlight.
-       Designed to pair with position:left/right + tab_display:icon. */
     .bar.style-rail {
       gap: 4px;
       border: none;
       padding: 4px;
       justify-content: center;
+      justify-content: safe center;
     }
     .bar.style-rail tabdeck-tab {
       justify-content: center;
@@ -1982,12 +2005,13 @@ export class TabdeckTabbar extends LitElement {
       box-shadow: var(--tabdeck-bar-shadow, 0 2px 6px rgba(0, 0, 0, 0.18));
       z-index: 1;
     }
-    /* Alignment of the tabs within the bar. */
     .bar.align-center {
       justify-content: center;
+      justify-content: safe center;
     }
     .bar.align-end {
       justify-content: flex-end;
+      justify-content: safe flex-end;
     }
     .bar.align-justify tabdeck-tab {
       flex: 1 1 0;
@@ -1995,6 +2019,12 @@ export class TabdeckTabbar extends LitElement {
     }
     .bar.align-justify {
       justify-content: stretch;
+    }
+    :host([dock]) .bar:is(.style-rail, .dots, .align-center):not(.align-end, .align-justify) {
+      justify-content: center;
+    }
+    :host([dock]) .bar.align-end {
+      justify-content: flex-end;
     }
 
     /* The single moving indicator. Sits behind tab content. */

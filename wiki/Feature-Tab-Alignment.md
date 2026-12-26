@@ -25,5 +25,5 @@ tabs: [ ... ]
 ## Notes
 
 - Works with every bar [style](Feature-Bar-Styles) and [position](Configuration). For vertical (`left`/`right`) bars it distributes the tabs along the column.
-- With a [scrollable](Configuration) bar that overflows, alignment has no visible effect (the bar scrolls instead).
+- When the tabs don't fit, a `top` or `bottom` bar starts at the first tab and [scrolls](Feature-Scroll-Buttons), whatever the alignment.
 - Pick it from the **Tab alignment** dropdown in the [visual editor](Editor).

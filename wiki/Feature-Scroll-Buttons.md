@@ -19,6 +19,7 @@ tabs:
 
 - The buttons appear **only** when the bar actually overflows (and only for `top`/`bottom` bars).
 - Each click scrolls by ~80% of the visible width, smoothly.
+- The bar also scrolls by itself to keep the open tab in view, however you open it (tap, keyboard, mouse wheel, swipe or the ⋯ menu), with or without the buttons. If you scroll the bar by hand, it stays there until you open another tab (with `bar_limit`, only until the card next updates).
 - Overflow is re-checked on resize, so the buttons appear/disappear as the card width changes.
 - Toggle it with the **Scroll buttons when bar overflows** switch in the [visual editor](Editor).
 
