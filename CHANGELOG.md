@@ -3,11 +3,32 @@
 All notable changes are documented here. Each GitHub release uses the matching
 section below as its release notes (see `.github/workflows/release.yml`).
 
-## Unreleased
+## v1.8.1 — 2026-12-26
+
+This release fixes one bug with two parts, both on a tab bar with more tabs than fit. The first tabs could be out of reach, whatever you scrolled with. And when you opened a tab that was off screen, the bar stayed where it was. Now every tab can be reached and the bar follows the open tab. There is nothing to change in your configuration.
 
 ## Fixed
 
-- **A tab bar with more tabs than fit can be scrolled to every tab, and follows the open one.** On a `top` or `bottom` bar with `style: rail`, `align: center`, `align: end` or `tab_display: dots`, the tabs used to spill past both ends of the bar, so the scroll buttons, touch and the trackpad could not reach the first ones. The bar also stayed where it was when you moved to a tab outside it with the keyboard, the mouse wheel, a swipe or the ⋯ menu, unless `bar_limit` was set. Now an overflowing bar starts at its first tab, and it scrolls by itself to show the tab you open, also when the deck loads or you come back to its view. A bar you scroll by hand stays where you put it until you open another tab (with `bar_limit` it still returns to the open tab when the card updates, as before), and with reduced motion or animations off the bar moves at once instead of sliding. With `bar_limit`, the open tab now also stops short of the edge of the bar. Bars whose tabs fit look the same as before. (for [#248](https://github.com/tempus2016/tabdeck-card/issues/248))
+- **You can scroll to every tab on a bar that overflows.** On a `top` or `bottom` bar with `style: rail`, `align: center`, `align: end` or `tab_display: dots`, tabs that didn't fit used to spill past both ends of the bar. The scroll buttons, touch and the trackpad could not reach the ones before the start, so the first tabs stayed cut off. An overflowing bar now starts at its first tab, whatever the alignment. Bars whose tabs fit look the same as before, and so do side bars and docked bars. See [Tab alignment](https://github.com/tempus2016/tabdeck-card/wiki/Feature-Tab-Alignment). ([#249](https://github.com/tempus2016/tabdeck-card/pull/249), for [#248](https://github.com/tempus2016/tabdeck-card/issues/248))
+
+- **The bar scrolls to show the tab you open.** Without `bar_limit`, the bar used to stay where it was when you moved to a tab outside it with the keyboard, the mouse wheel, a swipe or the ⋯ menu, so you couldn't see which tab was open. A deck whose start tab was off screen had the same problem. The bar now scrolls by itself, also when the deck loads and when you come back to its view. It works with or without "Scroll buttons when tabs don't fit" (`scroll_buttons`), and only the bar moves, never the page. With reduced motion or animations off, it moves at once instead of sliding. See [Scroll buttons](https://github.com/tempus2016/tabdeck-card/wiki/Feature-Scroll-Buttons). ([#249](https://github.com/tempus2016/tabdeck-card/pull/249), for [#248](https://github.com/tempus2016/tabdeck-card/issues/248))
+
+  A bar you scroll by hand stays where you put it until you open another tab. With `bar_limit` it still returns to the open tab when the card updates, as before, and the open tab now stops a little short of the edge of the bar.
+
+  ![A deck that starts on its Home office tab: in 1.8.0 the tab is cut off at the edge of the bar, in 1.8.1 the bar has scrolled to show it](https://github.com/tempus2016/tabdeck-card/releases/download/v1.8.1/open-tab-in-view.png)
+
+## Changed
+
+- **The size check allows a larger card.** The build check that fails when the card file grows too much now allows 100 kB (gzip) instead of 87 kB, to leave room for new features. The card itself is 87 kB, about 0.3 kB more than 1.8.0. ([#250](https://github.com/tempus2016/tabdeck-card/pull/250))
+
+## Upgrading
+
+- **Home Assistant Marketplace (HACS):** update Tabdeck and reload the browser.
+- **Manual install:** copy `tabdeck-card.js` and the new `tabdeck-card-editor-<hash>.js` from the release into the same folder, and delete the old `tabdeck-card-editor-<hash>.js`. The language files haven't changed since 1.8.0.
+
+No option was added, removed or renamed.
+
+**Full changelog:** https://github.com/tempus2016/tabdeck-card/compare/v1.8.0...v1.8.1
 
 ## v1.8.0 — 2026-12-26
 
