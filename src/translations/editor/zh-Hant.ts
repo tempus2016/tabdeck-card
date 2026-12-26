@@ -407,6 +407,7 @@ const zhHant: Record<string, string> = {
   "whatsnew.1_5_0": "Home Assistant 的顏色名稱與顏色選擇器、在純色上保持易讀的文字、六個新預設集，以及帶有照片、動畫圖示與專屬字型的分頁。",
   "whatsnew.1_6_0": "編輯器可以復原與重做、在預覽中點擊分頁即開啟其設定、檢查你的設定並以淺白文字說明、一次編輯多個分頁、建議圖示，並從你的房間建立分頁。",
   "whatsnew.1_7_0": "#tab= 連結現在可以開啟分組分頁中的子分頁，例如 #tab=ground-floor/kitchen；navigate 動作也會在已開啟的檢視中直接切換分頁。",
+  "whatsnew.1_8_0": "範本現在可以使用目前登入使用者的名稱，讓同一個分頁對不同的人顯示不同的文字；返回檢視時，卡片會重新從起始分頁開啟。",
   "editor.global.companion": "Companion 實體",
   "editor.global.usage_stats": "使用統計間隔",
   "editor.opt.debug.": "關閉",

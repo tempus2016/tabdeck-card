@@ -5,22 +5,46 @@ section below as its release notes (see `.github/workflows/release.yml`).
 
 ## Unreleased
 
+## v1.8.0 — 2026-12-26
+
+This release adds two small features and fixes one bug. Templates can use the name of the logged-in user, so one tab can read differently per person. Plugins that change the dashboard view on a swipe can tell which decks use swipes themselves. And a deck that doesn't remember its open tab now starts on its start tab again when you come back to its view, not only when the page loads. That fix changes what most decks do when you return to a view: see Upgrading if you prefer to come back to the last open tab.
+
 ## Added
 
-- **Other plugins can tell whether a deck swipes.** The tab content (`#tabdeck-panel`) has the class `swipes` while `swipe` is on. A plugin that changes the dashboard view on a swipe can use it to leave only those decks alone, with the selector `#tabdeck-panel.swipes`. On a deck without `swipe`, a swipe can still change the view. See [Swiping between views too](https://github.com/tempus2016/tabdeck-card/wiki/Feature-Gestures#swiping-between-views-too).
-
-- **Templates can tell who is logged in.** Every template can now use `user`, the name of the logged-in user as shown in Home Assistant's user settings. That lets one tab read differently per person. Until now `user` was empty in Tabdeck templates, so a test such as `user == 'Alex'` was always false. It works wherever a template does: `name`, `icon`, `color`, badges, `template` conditions and `auto_tabs`. Templates that don't use `user` render as before. To show or hide a whole tab per user, a [`user` visibility condition](https://github.com/tempus2016/tabdeck-card/wiki/Tab-Visibility#user) is still the simpler choice. See [Different text per user](https://github.com/tempus2016/tabdeck-card/wiki/Feature-Templated-Fields#different-text-per-user). ([#242](https://github.com/tempus2016/tabdeck-card/pull/242))
+- **Templates can tell who is logged in.** Every template can now use `user`, the name of the logged-in user as shown in Home Assistant's user settings. Until now `user` was empty in Tabdeck templates, so a test such as `user == 'Alex'` was always false. It works wherever a template does: `name`, `icon`, `color`, badges, `template` conditions and `auto_tabs`. Templates that don't use `user` render as before. To show or hide a whole tab per user, a [`user` visibility condition](https://github.com/tempus2016/tabdeck-card/wiki/Tab-Visibility#user) is still the simpler choice. See [Different text per user](https://github.com/tempus2016/tabdeck-card/wiki/Feature-Templated-Fields#different-text-per-user). ([#242](https://github.com/tempus2016/tabdeck-card/pull/242))
 
   ```yaml
   tabs:
-    - name: "{{ 'My room' if user == 'Alex' else 'Alex' }}"
+    - name: "{{ 'My room' if user == 'Alex' else \"Alex's room\" }}"
       icon: mdi:bed
       card: { ... }
   ```
 
+  ![The same deck for two users: the second tab reads My room for Alex and Alex's room for Sam](https://github.com/tempus2016/tabdeck-card/releases/download/v1.8.0/user-template-tabs.png)
+
+- **Other plugins can tell whether a deck swipes.** A plugin that changes the dashboard view on a swipe, such as hass-swipe-navigation, used to have no way to see whether a deck uses swipes itself, so you had to exclude every deck or none. The tab content (`#tabdeck-panel`) now has the class `swipes` while `swipe` ("Swipe between tabs" in the editor) is on. Give the plugin the selector `#tabdeck-panel.swipes` to leave only those decks alone. On a deck without `swipe`, a swipe can still change the view. The class has no styles, so nothing looks different. See [Swiping between views too](https://github.com/tempus2016/tabdeck-card/wiki/Feature-Gestures#swiping-between-views-too). ([#241](https://github.com/tempus2016/tabdeck-card/pull/241))
+
+- **The editor's "What's new" note covers 1.7.0 and 1.8.0.** The note for 1.7.0 was added just after that release, so it never reached anyone. The visual editor now shows the one for 1.8.0, in all 20 languages, until you dismiss it. ([#229](https://github.com/tempus2016/tabdeck-card/pull/229), [#246](https://github.com/tempus2016/tabdeck-card/pull/246))
+
 ## Fixed
 
-- **A deck starts on its start tab again when you come back to its view.** With `remember: none` (the default) a deck should always open on `default_tab`, or on the tab `default_if` and the other start rules pick. That used to happen only when the page loaded: if you opened another tab, went to a different view and came back, the last tab was still open. Now the deck picks its start tab each time the view is shown again, without playing a transition. Tabs inside a `children:` group start again along with the deck around them. If you prefer to come back to the last open tab, set `remember: browser`. With `history: true`, the browser's Back button still returns to the tab you had open. (for [#243](https://github.com/tempus2016/tabdeck-card/issues/243))
+- **A deck starts on its start tab again when you come back to its view.** With `remember: none` (the default, "Don't remember" in the editor) a deck should always open on `default_tab`, or on the tab `default_if` and the other start rules pick. That used to happen only when the page loaded: if you opened another tab, went to a different view and came back, the last tab was still open. Now the deck picks its start tab each time the view is shown again, without playing a transition. Tabs inside a `children:` group start again along with the deck around them. With `history: true`, the browser's Back button still returns to the tab you had open. One case is not covered yet: with `unmount_hidden: true`, a group whose tab wasn't open when you left the view keeps its own last tab. ([#244](https://github.com/tempus2016/tabdeck-card/pull/244), for [#243](https://github.com/tempus2016/tabdeck-card/issues/243))
+
+## Changed
+
+- **Dependencies updated.** For building only: vite 8.3.8 → 8.4.4 ([#231](https://github.com/tempus2016/tabdeck-card/pull/231), [#235](https://github.com/tempus2016/tabdeck-card/pull/235), [#237](https://github.com/tempus2016/tabdeck-card/pull/237)). For the tests only: vitest 5.1.1 → 5.1.2 ([#232](https://github.com/tempus2016/tabdeck-card/pull/232)), jsdom 31.0.1 → 31.3.0 ([#238](https://github.com/tempus2016/tabdeck-card/pull/238)) and playwright 1.65.1 → 1.66.0 ([#236](https://github.com/tempus2016/tabdeck-card/pull/236), [#240](https://github.com/tempus2016/tabdeck-card/pull/240)). For the GitHub workflows: setup-node 7.1.0 → 7.2.0 ([#233](https://github.com/tempus2016/tabdeck-card/pull/233)), action-gh-release 3.0.4 → 3.0.6 ([#230](https://github.com/tempus2016/tabdeck-card/pull/230), [#239](https://github.com/tempus2016/tabdeck-card/pull/239)) and ghaction-github-labeler 6.0.0 → 7.0.0 ([#234](https://github.com/tempus2016/tabdeck-card/pull/234)).
+- **Pull requests get their path labels again.** GitHub now blocks the event the labelling workflow used, so it had stopped running. This doesn't change the card. ([#245](https://github.com/tempus2016/tabdeck-card/pull/245))
+
+## Upgrading
+
+- **Home Assistant Marketplace (HACS):** update Tabdeck and reload the browser.
+- **Manual install:** copy every `.js` file from the release into the same folder, and delete the old `tabdeck-card-editor…` files. The main editor file and all of the editor's language files have new names; the card's own language files (`tabdeck-card.<lang>-<hash>.js`) haven't changed since 1.7.0.
+
+One change alters what an existing configuration does:
+
+- **A deck with `remember: none` no longer keeps its open tab when you leave the view and come back.** This is the default, so it applies to every deck that doesn't set `remember`. To come back to the last open tab, set `remember: browser` ("Remember the open tab": "Per browser" in the editor). Decks with `remember: browser`, `url` or `entity` behave as before.
+
+**Full changelog:** https://github.com/tempus2016/tabdeck-card/compare/v1.7.0...v1.8.0
 
 ## v1.7.0 — 2026-12-02
 
