@@ -44,6 +44,8 @@ export class TabdeckTab extends LitElement {
   @property({ reflect: true }) display: TabDisplay = "both";
   @property({ type: Boolean, reflect: true }) selected = false;
   @property({ type: Boolean, reflect: true }) disabled = false;
+  // No transitions: the bar is showing its first paint.
+  @property({ type: Boolean, reflect: true }) still = false;
   // Pulses to draw attention while the tab's alert conditions are met.
   @property({ type: Boolean, reflect: true }) alert = false;
   // Action (navigation) tab: always focusable, Enter/Space activates it.
@@ -422,6 +424,10 @@ export class TabdeckTab extends LitElement {
       background: var(--secondary-text-color);
       opacity: 0.5;
       transition: width 160ms ease, opacity 160ms ease, background 160ms ease;
+    }
+    :host([still]),
+    :host([still]) .dot {
+      transition: none;
     }
     :host([selected]) .dot {
       width: calc(var(--tabdeck-dot-size, 8px) * 2.5);

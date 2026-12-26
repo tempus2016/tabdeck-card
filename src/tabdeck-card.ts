@@ -54,6 +54,7 @@ import { cardEntities, changedSince, loadSeen, saveSeen } from "./lib/changed";
 import { GraphStore, normalizeGraph, sparkline } from "./lib/mini-graph";
 import { countdownSeconds, formatCountdown } from "./lib/countdown";
 import { barWindow } from "./lib/bar-window";
+import { leftView } from "./lib/view-left";
 import { AUTOHIDE_START, autoHideStep, type AutoHideState } from "./lib/autohide";
 import {
   autoContentCard,
@@ -73,6 +74,7 @@ import {
 } from "./lib/smart";
 import { loadEditor } from "./editor-loader";
 import "./components/tabdeck-tabbar";
+import type { TabdeckTabbar } from "./components/tabdeck-tabbar";
 import "./components/tabdeck-masonry-card";
 import "./components/tabdeck-sections-card";
 import "./components/tabdeck-view-card";
@@ -333,6 +335,8 @@ export class TabdeckCard extends LitElement {
 
   connectedCallback(): void {
     super.connectedCallback();
+    // Before anything below reads the open tab.
+    this._onReturn();
     for (const ev of INTERACTION_EVENTS) this.addEventListener(ev, this._onInteraction);
     this.addEventListener("pointerdown", this._onCardPointerDown);
     this.addEventListener("focusout", this._onFocusOut);
@@ -483,6 +487,9 @@ export class TabdeckCard extends LitElement {
 
   disconnectedCallback(): void {
     super.disconnectedCallback();
+    // Home Assistant can take the dashboard off the page while its browser tab
+    // is in the background; resuming that isn't a return to the view.
+    this._leftView = document.visibilityState !== "hidden" && leftView(this);
     for (const ev of INTERACTION_EVENTS) this.removeEventListener(ev, this._onInteraction);
     this.removeEventListener("pointerdown", this._onCardPointerDown);
     this.removeEventListener("focusout", this._onFocusOut);
@@ -796,6 +803,38 @@ export class TabdeckCard extends LitElement {
     this._seen = this._config.changed_dot ? loadSeen(this._cardKey) : {};
     this._watchCache = new WeakMap();
     this._syncTemplates();
+    const linkRest = this._pickStart(this._refKeep);
+    this._refKeep = undefined;
+    this._lastEntityValue = this._rememberEntityState();
+    this._built = true;
+    if (linkRest.length) this._forwardLink(linkRest);
+    this._syncGraphs();
+    this._syncCountdown();
+    this._syncWakeLock();
+    this._syncUsage();
+    this._schedulePreload();
+    this._baselineSeen();
+    this._markSeen(this._visibleTabs()[this._selected], Date.now(), true);
+    this._buildMs = performance.now() - buildStart;
+    this._refreshAlertOrder();
+    // setConfig dropped the event subscriptions; a quiet system may not send
+    // a new hass for a long time, so restore them now.
+    if (this._hass) {
+      this._syncRemoteEvent();
+      this._syncClientSource();
+      this._syncCompanion();
+    }
+    // Client-side source items that arrived before the cards were built.
+    if (this._clientItems) void this._syncGeneratedTabs();
+    this._scheduleErrorScan();
+    this.requestUpdate();
+  }
+
+  // Choose the tab to start on: after a build, and when the view is shown
+  // again. Returns the part of a #tab= link meant for the open grouped tab.
+  // `keepName`: a tab to stay on, whatever the rules say.
+  private _pickStart(keepName?: string): string[] {
+    if (!this._config) return [];
     this._selected = loadInitialIndex({
       mode: this._config.remember,
       cardKey: this._cardKey,
@@ -839,10 +878,9 @@ export class TabdeckCard extends LitElement {
       history.replaceState(this._historyState(this._selected), "", location.href);
     }
     // tab_ref swap: stay on the tab that was open on the placeholder deck.
-    if (this._refKeep !== undefined) {
-      const keep = this._visibleTabs().findIndex((t) => t.name === this._refKeep);
+    if (keepName !== undefined) {
+      const keep = this._visibleTabs().findIndex((t) => t.name === keepName);
       if (keep >= 0) this._selected = keep;
-      this._refKeep = undefined;
     }
     // A #tab=floor/room link: the rest of the path goes to the grouped tab's
     // nested deck once this one is built.
@@ -865,29 +903,101 @@ export class TabdeckCard extends LitElement {
         linkRest = rest;
       }
     }
-    this._lastEntityValue = this._rememberEntityState();
-    this._built = true;
-    if (linkRest.length) this._forwardLink(linkRest);
-    this._syncGraphs();
-    this._syncCountdown();
-    this._syncWakeLock();
-    this._syncUsage();
-    this._schedulePreload();
-    this._baselineSeen();
-    this._markSeen(this._visibleTabs()[this._selected], Date.now(), true);
-    this._buildMs = performance.now() - buildStart;
-    this._refreshAlertOrder();
-    // setConfig dropped the event subscriptions; a quiet system may not send
-    // a new hass for a long time, so restore them now.
-    if (this._hass) {
-      this._syncRemoteEvent();
-      this._syncClientSource();
-      this._syncCompanion();
+    return linkRest;
+  }
+
+  // --- returning to the view ------------------------------------------------------
+  // Home Assistant puts the same element back when a view is shown again. With
+  // `remember: none` the deck starts on its start tab then, as on a page load.
+  private _leftView = false;
+  // This return picked the start tab again (a grouped child follows its deck).
+  private _repicked = false;
+  // Until the first frame after a return: the states arrive just after the
+  // deck is attached, and may change the start tab.
+  private _awaitReturnHass = false;
+  // The next update shows another tab without the panel transition.
+  private _skipTransition = false;
+
+  private _onReturn(): void {
+    const left = this._leftView;
+    this._leftView = false;
+    this._repicked = left && this._startsAgain();
+    if (this._repicked) {
+      this._awaitReturnHass = true;
+      requestAnimationFrame(() => (this._awaitReturnHass = false));
+      this._repickStart();
+    } else if (this._built && this._pendingLink?.length) {
+      // A link handed down for a re-pick that isn't happening.
+      const path = this._pendingLink;
+      this._pendingLink = undefined;
+      this.followLink(path);
     }
-    // Client-side source items that arrived before the cards were built.
-    if (this._clientItems) void this._syncGeneratedTabs();
-    this._scheduleErrorScan();
+  }
+
+  private _startsAgain(): boolean {
+    const cfg = this._config;
+    if (!cfg || !this._built || this._editing || cfg.remember !== "none" || cfg.scroll_spy) return false;
+    // An entry tagged by this deck: Back or Forward led here.
+    if (cfg.history && typeof history !== "undefined" && history.state?.tabdeck?.[this._cardKey] !== undefined) return false;
+    if (!cfg.group_child) return true;
+    // A grouped child only starts again along with every deck around it. Those
+    // are attached first, so they have decided already.
+    let node: Node | null = this.parentNode;
+    while (node) {
+      if (node instanceof TabdeckCard && !node._repicked) return false;
+      node = node.parentNode ?? (node as ShadowRoot).host ?? null;
+    }
+    return true;
+  }
+
+  // Not through _selectIndex: like a page load, this runs no actions, events,
+  // haptics or sync.
+  private _repickStart(): void {
+    const now = Date.now();
+    if (this._hass) this._syncTemplates();
+    const prev = this._activeOriginalIndex();
+    if (prev >= 0) this._seenAt.set(prev, now);
+    const linkRest = this._pickStart();
+    // A link decided: later states don't change that.
+    if (this._startReason === "link") this._awaitReturnHass = false;
+    this._pendingAuto = undefined;
+    this._pinFor = undefined;
+    this._lastTab = undefined;
+    this._compareTab = undefined;
+    this._pipTab = undefined;
+    this._share = undefined;
+    this._endPreview();
+    this._groupChild = new WeakMap();
+    this._lastInteraction = this._lastRotate = now;
+    this._returnTakeover(now);
+    const tab = this._visibleTabs()[this._selected];
+    const original = this._allTabs().indexOf(tab);
+    if (original >= 0) {
+      this._seenAt.set(original, now);
+      if (this._manager && !this._manager.isLoaded(original)) this._refreshedAt.set(original, now);
+      this._manager?.ensure(original);
+    }
+    this._markSeen(tab, now, true);
+    if (linkRest.length) this._forwardLink(linkRest);
+    this._skipTransition = true;
+    (this.renderRoot?.querySelector?.("tabdeck-tabbar") as TabdeckTabbar | null)?.resetMotion();
     this.requestUpdate();
+    this.updateComplete.then(() => this._manager?.notifyVisible(this._activeOriginalIndex()));
+  }
+
+  // A takeover still running keeps its tab, and goes back to the start tab.
+  private _returnTakeover(now: number): void {
+    const t = this._takeover;
+    if (!t) return;
+    const visible = this._visibleTabs();
+    const i = visible.indexOf(t.tab);
+    if (now >= t.until || i < 0 || this._isLocked(t.tab)) {
+      this._takeover = undefined;
+      this._syncTakeoverTimer();
+      return;
+    }
+    this._takeover = { ...t, from: visible[this._selected] };
+    this._selected = i;
   }
 
   set hass(hass: HomeAssistant) {
@@ -897,6 +1007,10 @@ export class TabdeckCard extends LitElement {
     this._manager?.setHass(hass);
     this._extras?.setHass(hass);
     this._syncTemplates();
+    if (this._awaitReturnHass) {
+      this._awaitReturnHass = false;
+      if (this._built && !this._editing) this._repickStart();
+    }
     this._runAutoSelect();
     this._syncRememberEntity();
     this._syncAutoContent();
@@ -2406,7 +2520,8 @@ export class TabdeckCard extends LitElement {
   // Hash last seen by this deck, so a share_button link only acts when it
   // changes (with remember: url the hash always matches the open tabs).
   private _lastLinkHash = "";
-  // Part of a link handed down before this deck was built.
+  // Part of a link handed down before this deck was built, or before it was
+  // attached again with its view.
   private _pendingLink?: string[];
 
   // Whether this deck follows #tab= links: the top deck, with remember: url
@@ -2433,7 +2548,7 @@ export class TabdeckCard extends LitElement {
   // first name matches no tab that can be opened (a PIN asks for its code).
   followLink(path: string[]): boolean {
     if (!path.length) return false;
-    if (!this._built) {
+    if (!this._built || this._leftView) {
       this._pendingLink = path;
       return true;
     }
@@ -2522,6 +2637,8 @@ export class TabdeckCard extends LitElement {
   // sync) that must not overwrite the remembered choice.
   private _selectIndex(index: number, persist = true): void {
     const visible = this._visibleTabs();
+    // A switch right after a return stands.
+    this._awaitReturnHass = false;
     this._share = undefined;
     // Opening the compared tab ends the comparison.
     if (this._compareTab && visible[index] === this._compareTab) this._compareTab = undefined;
@@ -3406,7 +3523,10 @@ export class TabdeckCard extends LitElement {
     if (this._config?.debug && this._built && (changed.has("_selected") || changed.has("_built"))) this._measureDraw();
     const visible = this._visibleTabs();
     if (this._selected > visible.length - 1) this._selected = 0;
+    const still = this._skipTransition;
+    this._skipTransition = false;
     if (
+      !still &&
       changed.has("_selected") &&
       changed.get("_selected") !== undefined &&
       !this._config?.scroll_spy

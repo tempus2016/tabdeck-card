@@ -886,6 +886,13 @@ export class TabdeckTabbar extends LitElement {
     });
   }
 
+  // Back to the first-paint state: the next selection shows without a slide,
+  // stretch or colour fade. updated() turns motion on again a frame later.
+  resetMotion(): void {
+    this._ready = false;
+    this._lastSel = -1;
+  }
+
   // Push the selected tab's accent onto the host as --tabdeck-accent so the
   // moving indicator (a sibling of the tabs) takes that colour. Off → fall back
   // to the theme primary colour.
@@ -1174,6 +1181,7 @@ export class TabdeckTabbar extends LitElement {
               .badgeLabel=${localize(this.language, "card.badge", { value: item.badge ?? "" })}
               .display=${this._railActive ? (this._railOpen ? "both" : "icon") : this.display}
               .selected=${index === this.selected}
+              .still=${!this._ready}
               aria-controls="tabdeck-panel"
               @click=${(e: Event) => this._onTabClick(index, e)}
               data-drop=${this._dropAt?.index === index ? (this._dropAt.after ? "after" : "before") : ""}

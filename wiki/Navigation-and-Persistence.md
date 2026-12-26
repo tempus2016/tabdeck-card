@@ -12,7 +12,7 @@ The `remember` option controls what happens when you leave and return:
 
 | Mode | Behaviour |
 | --- | --- |
-| `none` (default) | Always start on `default_tab`. |
+| `none` (default) | Always start on `default_tab` (or the tab `default_if` and the other start rules pick), both when the page loads and when you come back to the view from another one. To come back to the last open tab instead, use `browser`. |
 | `browser` | The selected tab is saved in `localStorage`, per dashboard + tab set, on that browser. It's saved by name, so it finds the same tab when the order changes (`customize`, `sort_by_usage`, `alert_first`). |
 | `url` | The selected tab is written to the URL hash (`#tab=<name>`), so links and reloads keep it and it can be deep-linked/shared. |
 | `entity` | The selected **index** is stored in a Home Assistant helper entity, so the active tab syncs across **all devices**. Set `remember_entity` to an `input_number` or `input_text`. |
