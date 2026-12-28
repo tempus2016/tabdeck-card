@@ -492,6 +492,91 @@ describe("tabdeck-card templates", () => {
     expect(names()).toEqual(["Home"]);
   });
 
+  it("holds a badge_icon back until its template badge has an active result", async () => {
+    const { hass, push } = hassWithTemplates();
+    const el = await mountWith(
+      {
+        tabs: [
+          { name: "A", badge: "{{ t_active }}", badge_icon: "mdi:alert", card: { type: "markdown" } },
+          { name: "B", badge: "{{ t_empty }}", badge_icon: "mdi:bell", card: { type: "markdown" } },
+        ],
+      },
+      hass,
+    );
+    const bar = () => el.shadowRoot.querySelector("tabdeck-tabbar");
+    const icons = async () => {
+      await el.updateComplete;
+      await bar().updateComplete;
+      const tabs = [...bar().shadowRoot.querySelectorAll("tabdeck-tab")] as any[];
+      await Promise.all(tabs.map((t) => t.updateComplete));
+      return tabs.map((t) => t.shadowRoot.querySelector(".icon-badge ha-icon")?.getAttribute("icon"));
+    };
+    expect(bar().items.map((i: any) => i.badgeIcon)).toEqual([undefined, undefined]);
+    expect(await icons()).toEqual([undefined, undefined]);
+    push("t_active", { result: "on" });
+    push("t_empty", { result: "" });
+    expect(await icons()).toEqual(["mdi:alert", undefined]);
+    expect(bar().items[0].badgeIcon).toBe("mdi:alert");
+  });
+
+  it("shows no badge_icon when the badge template errors", async () => {
+    const { hass, push } = hassWithTemplates();
+    const el = await mountWith(
+      { tabs: [{ name: "A", badge: "{{ t_bad }}", badge_icon: "mdi:alert", card: { type: "markdown" } }] },
+      hass,
+    );
+    push("t_bad", { error: "TemplateError: bad" });
+    await el.updateComplete;
+    expect(el.shadowRoot.querySelector("tabdeck-tabbar").items[0].badgeIcon).toBeUndefined();
+  });
+
+  it("hides a badge_icon whose badge is dropped by hide_inactive_badge", async () => {
+    const states = (state: string) => ({ states: { "binary_sensor.door": { state } } });
+    const el = await mountWith(
+      {
+        hide_inactive_badge: true,
+        tabs: [{ name: "A", badge: "binary_sensor.door", badge_icon: "mdi:door", card: { type: "markdown" } }],
+      },
+      states("off"),
+    );
+    const item = () => el.shadowRoot.querySelector("tabdeck-tabbar").items[0];
+    expect(item().badgeIcon).toBeUndefined();
+    el.hass = states("on");
+    await el.updateComplete;
+    expect(item().badgeIcon).toBe("mdi:door");
+  });
+
+  it("shows a badge_icon without a badge straight away", async () => {
+    const { hass } = hassWithTemplates();
+    const el = await mountWith(
+      {
+        tabs: [
+          { name: "A", badge_icon: "mdi:star", card: { type: "markdown" } },
+          { name: "B", badge: "", badge_icon: "mdi:star", card: { type: "markdown" } },
+          { name: "C", badge: "{{ t_pending }}", card: { type: "markdown" } },
+        ],
+      },
+      hass,
+    );
+    const items = el.shadowRoot.querySelector("tabdeck-tabbar").items;
+    expect(items.map((i: any) => i.badgeIcon)).toEqual(["mdi:star", "mdi:star", undefined]);
+  });
+
+  it("keeps an active badge_icon on return to the view until a new result arrives", async () => {
+    const { hass, subs, push } = hassWithTemplates();
+    const el = await mountWith(
+      { tabs: [{ name: "A", badge: "{{ t_badge }}", badge_icon: "mdi:alert", card: { type: "markdown" } }] },
+      hass,
+    );
+    const item = () => el.shadowRoot.querySelector("tabdeck-tabbar").items[0];
+    push("t_badge", { result: "on" });
+    await el.updateComplete;
+    expect(item().badgeIcon).toBe("mdi:alert");
+    await leaveAndReturn(el, hass);
+    expect(subs).toHaveLength(2);
+    expect(item().badgeIcon).toBe("mdi:alert");
+  });
+
   it("does not carry a rendered value over to a new config", async () => {
     const { hass, push } = hassWithTemplates();
     const tabs = [{ name: "A", badge: "{{ t_badge }}", card: { type: "markdown" } }];

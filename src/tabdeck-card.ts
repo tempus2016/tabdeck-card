@@ -3778,40 +3778,43 @@ export class TabdeckCard extends LitElement {
     const quiet = this._isQuiet();
     const bar = html`
       <tabdeck-tabbar
-        .items=${visible.map((t) => ({
-          name: this._text(t.name),
-          subtitle: this._text(t.subtitle) ?? (t.group?.display === "menu" ? this._groupChild.get(t) : undefined),
-          icon: this._text(t.icon),
-          accent: cssColor(this._text(t.accent)) ?? (cfg.picture_accent ? this._pictureAccent(t) : undefined),
-          color: cssColor(this._text(t.color)),
-          disabled: t.disabled,
-          badgeColor: cssColor(t.badge_color) ?? (this._errors.has(t) && t.badge === undefined && !t.badge_icon ? "var(--error-color, #db4437)" : undefined),
-          holdAction: !!t.hold_action || (!!cfg.alert_snooze && !!t.alert) || this._canCompare(t) || this._canPreview(t) || this._holdAsksPin(t),
-          badgeAction: !!t.badge_action,
-          doubleTap: !!t.double_tap_action,
-          action: isActionTab(t),
-          badge: this._resolveBadgeFinal(t),
-          alert: this._isAlerting(t),
-          ghost: this._editing && this._isHidden(t),
-          fab: t.fab,
-          ring: this._ring(t),
-          ringColor: cssColor(t.ring_color),
-          ringStyle: t.ring_style,
-          graph: t.graph ? this._graphLine(t) : undefined,
-          graphColor: t.graph ? cssColor(normalizeGraph(t.graph)?.color) : undefined,
-          badges: t.badges ? this._extraBadges(t) : undefined,
-          tooltip: this._text(t.tooltip),
-          bounce: cfg.badge_bounce && !quiet && !(t.countdown && countdownSeconds(this._hass?.states?.[t.countdown], Date.now())),
-          badgeIcon: t.badge_icon ?? (this._errors.has(t) && t.badge === undefined ? "mdi:alert-circle" : undefined),
-          picture: this._picture(t),
-          iconAnimation: this._text(t.icon_animation),
-          font: t.font_size || t.font_weight || t.font_family ? { size: t.font_size, weight: t.font_weight, family: t.font_family } : undefined,
-          menu: t.group?.display === "menu" ? t.group.items : undefined,
-          separator: t.separator,
-          changed: this._isChanged(t),
-          unhealthy: !!cfg.health_dim && isUnhealthy(this._watchList(t), this._hass?.states, cfg.health_dim),
-          speed: cfg.debug === "speed" ? this._drawMs.get(this._allTabs().indexOf(t)) : undefined,
-        }))}
+        .items=${visible.map((t) => {
+          const badge = this._resolveBadgeFinal(t);
+          return {
+            name: this._text(t.name),
+            subtitle: this._text(t.subtitle) ?? (t.group?.display === "menu" ? this._groupChild.get(t) : undefined),
+            icon: this._text(t.icon),
+            accent: cssColor(this._text(t.accent)) ?? (cfg.picture_accent ? this._pictureAccent(t) : undefined),
+            color: cssColor(this._text(t.color)),
+            disabled: t.disabled,
+            badgeColor: cssColor(t.badge_color) ?? (this._errors.has(t) && t.badge === undefined && !t.badge_icon ? "var(--error-color, #db4437)" : undefined),
+            holdAction: !!t.hold_action || (!!cfg.alert_snooze && !!t.alert) || this._canCompare(t) || this._canPreview(t) || this._holdAsksPin(t),
+            badgeAction: !!t.badge_action,
+            doubleTap: !!t.double_tap_action,
+            action: isActionTab(t),
+            badge,
+            alert: this._isAlerting(t),
+            ghost: this._editing && this._isHidden(t),
+            fab: t.fab,
+            ring: this._ring(t),
+            ringColor: cssColor(t.ring_color),
+            ringStyle: t.ring_style,
+            graph: t.graph ? this._graphLine(t) : undefined,
+            graphColor: t.graph ? cssColor(normalizeGraph(t.graph)?.color) : undefined,
+            badges: t.badges ? this._extraBadges(t) : undefined,
+            tooltip: this._text(t.tooltip),
+            bounce: cfg.badge_bounce && !quiet && !(t.countdown && countdownSeconds(this._hass?.states?.[t.countdown], Date.now())),
+            badgeIcon: this._badgeIcon(t, badge),
+            picture: this._picture(t),
+            iconAnimation: this._text(t.icon_animation),
+            font: t.font_size || t.font_weight || t.font_family ? { size: t.font_size, weight: t.font_weight, family: t.font_family } : undefined,
+            menu: t.group?.display === "menu" ? t.group.items : undefined,
+            separator: t.separator,
+            changed: this._isChanged(t),
+            unhealthy: !!cfg.health_dim && isUnhealthy(this._watchList(t), this._hass?.states, cfg.health_dim),
+            speed: cfg.debug === "speed" ? this._drawMs.get(this._allTabs().indexOf(t)) : undefined,
+          };
+        })}
         .selected=${this._selected}
         @tabdeck-action=${this._onTabAction}
         .position=${docked ? "bottom" : this._position}
@@ -4237,6 +4240,14 @@ export class TabdeckCard extends LitElement {
     if (this._config?.hide_inactive_badge && !isActiveBadge(value)) return undefined;
     if (this._config?.badge_display === "dot") return value;
     return formatBadge(value, tab.badge_format ?? this._config?.badge_format);
+  }
+
+  // The icon for the tab's badge. The tab reads an undefined badge as "none
+  // configured" and always shows the icon, so hold it back while a configured
+  // badge has no value (template pending or errored, or hidden as inactive).
+  private _badgeIcon(tab: TabdeckTabConfig, badge: string | undefined): string | undefined {
+    if (tab.badge_icon) return tab.badge && badge === undefined ? undefined : tab.badge_icon;
+    return this._errors.has(tab) && tab.badge === undefined ? "mdi:alert-circle" : undefined;
   }
 
   // badges: [...] after the main badge. An icon shows while its value is
