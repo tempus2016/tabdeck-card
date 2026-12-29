@@ -1948,6 +1948,7 @@ var t="en",e={[t]:{"card.tab_n":"Tab {n}","card.tabs":"Tabs","card.scroll_left":
       border-radius: 8px;
       background: color-mix(in srgb, var(--primary-color) 12%, transparent);
       font-size: 13px;
+      --ha-icon-button-size: 32px;
       --mdc-icon-button-size: 32px;
     }
     .whats-new-icon {
@@ -2035,6 +2036,7 @@ var t="en",e={[t]:{"card.tab_n":"Tab {n}","card.tabs":"Tabs","card.scroll_left":
       gap: 2px;
       margin-bottom: 4px;
       background: var(--ha-dialog-surface-background, var(--mdc-theme-surface, var(--card-background-color, #fff)));
+      --ha-icon-button-size: 36px;
       --mdc-icon-button-size: 36px;
     }
     .history-note {
@@ -2261,6 +2263,7 @@ var t="en",e={[t]:{"card.tab_n":"Tab {n}","card.tabs":"Tabs","card.scroll_left":
       border-radius: 8px;
       background: var(--secondary-background-color, #f5f5f5);
       color: var(--secondary-text-color);
+      --ha-icon-button-size: 32px;
       --mdc-icon-button-size: 32px;
     }
     .search-input {
@@ -2431,6 +2434,7 @@ var t="en",e={[t]:{"card.tab_n":"Tab {n}","card.tabs":"Tabs","card.scroll_left":
       align-items: center;
       flex-shrink: 0;
       margin-inline-start: auto;
+      --ha-icon-button-size: 36px;
       --mdc-icon-button-size: 36px;
       --mdc-icon-size: 20px;
       color: var(--secondary-text-color);
@@ -2445,6 +2449,7 @@ var t="en",e={[t]:{"card.tab_n":"Tab {n}","card.tabs":"Tabs","card.scroll_left":
       display: flex;
       align-items: center;
       margin: -4px 0 -12px;
+      --ha-icon-button-size: 36px;
       --mdc-icon-button-size: 36px;
     }
     .delete-tab {
