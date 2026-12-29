@@ -49,11 +49,13 @@ export function matchesPattern(entityId: string, pattern: string): boolean {
   return true;
 }
 
-// The area an entity is in: its own, else its device's.
+// The area an entity is in: its own, else its device's. A child device (HA
+// 2026.9+, e.g. one outlet of a power strip) without an area has its parent's.
 function entityArea(hass: any, entityId: string): string | undefined {
   const reg = hass?.entities?.[entityId];
   if (!reg) return undefined;
-  return reg.area_id || hass?.devices?.[reg.device_id]?.area_id || undefined;
+  const device = hass?.devices?.[reg.device_id];
+  return reg.area_id || device?.area_id || hass?.devices?.[device?.parent_device_id]?.area_id || undefined;
 }
 
 export function countBadge(spec: CountBadge, hass: any): string {
