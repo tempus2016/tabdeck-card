@@ -124,7 +124,7 @@ tabs:
     domains: [light, switch]    # optional: only these domains
 ```
 
-- Entities placed in the area through their **device** are included; **hidden** entities and **config / diagnostic** ones are left out.
+- Entities placed in the area through their **device** are included, and so are those of a child device (one outlet of a power strip, say) that takes its area from its parent; **hidden** entities and **config / diagnostic** ones are left out.
 - The tab updates when entities are added, removed or moved in HA.
 - With nothing to show, the tab says so instead of staying empty.
 - The visual editor has an **Area** picker for this; `floor`, `label` and `domains` are YAML.

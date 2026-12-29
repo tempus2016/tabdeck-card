@@ -32,6 +32,25 @@ describe("room wizard", () => {
     ]);
   });
 
+  it("puts a child device without an area in its parent's room, whatever the order", () => {
+    const rooms = roomList(
+      {
+        areas: [{ area_id: "garage", name: "Garage" }, { area_id: "garden", name: "Garden" }],
+        devices: [
+          { id: "outlet_1", area_id: null, parent_device_id: "strip" },
+          { id: "outlet_2", area_id: "garden", parent_device_id: "strip" },
+          { id: "strip", area_id: "garage" },
+        ],
+        entities: [
+          { entity_id: "switch.outlet_1", device_id: "outlet_1" },
+          { entity_id: "switch.outlet_2", device_id: "outlet_2" },
+        ],
+      },
+      { "switch.outlet_1": {}, "switch.outlet_2": {} },
+    );
+    expect(rooms.map((r) => r.entities)).toEqual([["switch.outlet_1"], ["switch.outlet_2"]]);
+  });
+
   it("makes a tab per room", () => {
     const [kitchen, lounge] = roomTabs(roomList(reg, states).slice(1));
     expect(kitchen).toEqual({
