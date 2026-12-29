@@ -35,11 +35,17 @@ export async function loadRegistries(hass: any): Promise<Registries> {
 }
 
 // Every area with the entities in it (the entity's own area, else its
-// device's), skipping hidden, disabled and config/diagnostic entities and
+// device's, else its parent device's), skipping hidden, disabled and config/diagnostic entities and
 // ones without a state. Sorted by name.
 export function roomList(reg: Registries, states: Record<string, any> = {}): Room[] {
   const deviceArea = new Map<string, string>();
   for (const d of reg.devices) if (d?.id && d.area_id) deviceArea.set(d.id, d.area_id);
+  // A child device (HA 2026.9+) without an area is in its parent's. Parents are
+  // never children themselves, so one level is enough.
+  for (const d of reg.devices) {
+    const inherited = d?.id && !d.area_id && d.parent_device_id ? deviceArea.get(d.parent_device_id) : undefined;
+    if (inherited) deviceArea.set(d.id, inherited);
+  }
   const byArea = new Map<string, string[]>();
   for (const e of reg.entities) {
     if (!e?.entity_id || e.hidden || e.hidden_by || e.disabled_by || e.entity_category) continue;
