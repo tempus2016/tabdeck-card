@@ -26,7 +26,7 @@ Everything a template writes is ordinary Tabdeck config, so you can edit, reorde
 
 **Make tabs from rooms** (next to *Start from a template*) builds static tabs from your areas, with a say in which ones:
 
-1. The panel lists every Home Assistant area with how many entities it has (an entity's own area, else its device's; hidden, disabled, configuration and diagnostic entities don't count).
+1. The panel lists every Home Assistant area with how many entities it has (an entity's own area, else its device's or its parent device's; hidden, disabled, configuration and diagnostic entities don't count).
 2. Rooms with entities start ticked, except rooms that already have a tab with that `area`. Tick or untick as you like.
 3. **Create _n_ tabs** appends one tab per ticked room:
 
