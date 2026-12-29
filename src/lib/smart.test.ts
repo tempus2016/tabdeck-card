@@ -215,6 +215,24 @@ describe("auto content", () => {
     expect(autoContentCard({ area: "nowhere" }, hass)).toEqual({ type: "markdown", content: "No entities here." });
   });
 
+  it("a child device without an area is in its parent's area", () => {
+    const strip: any = {
+      states: { "switch.outlet_1": st("on"), "switch.outlet_2": st("on") },
+      entities: { "switch.outlet_1": { device_id: "outlet_1" }, "switch.outlet_2": { device_id: "outlet_2" } },
+      devices: {
+        strip: { area_id: "garage" },
+        outlet_1: { area_id: null, parent_device_id: "strip" },
+        outlet_2: { area_id: "garden", parent_device_id: "strip" },
+      },
+      areas: { garage: { area_id: "garage", floor_id: "ground" }, garden: { area_id: "garden", floor_id: null } },
+    };
+    expect(countBadge({ count: ["switch.*"], area: "garage" }, strip)).toBe("1");
+    const entities = (spec: any) => autoContentCard(spec, strip)!.cards.map((c: any) => c.entity);
+    expect(entities({ area: "garage" })).toEqual(["switch.outlet_1"]);
+    expect(entities({ area: "garden" })).toEqual(["switch.outlet_2"]);
+    expect(entities({ floor: "ground" })).toEqual(["switch.outlet_1"]);
+  });
+
   it("returns undefined for a tab that isn't an auto-content tab", () => {
     expect(autoContentCard({}, hass)).toBeUndefined();
   });
