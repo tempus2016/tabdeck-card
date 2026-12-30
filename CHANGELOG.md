@@ -3,6 +3,39 @@
 All notable changes are documented here. Each GitHub release uses the matching
 section below as its release notes (see `.github/workflows/release.yml`).
 
+## v1.8.2 — 2026-12-30
+
+This release fixes four bugs. Two were in the tab bar while Home Assistant was still working out your templates: names went blank each time you came back to a view, and badge icons showed on tabs that shouldn't have one. The other two come from changes in Home Assistant itself: devices that take their area from a parent device were missing from area tabs, and the buttons in the visual editor had grown. There is nothing to change in your configuration.
+
+## Fixed
+
+- **Templated names no longer go blank when you come back to a view.** When you left a dashboard view, the card used to throw away everything its templates had rendered. On each return, templated names, subtitles, icons, colours and badges stayed empty until Home Assistant answered again, which was easy to see on a slow connection. The last values now stay on screen until the new ones arrive. If a template now gives an empty result or an error, the field still clears. Tabs made by `auto_tabs` also stay in place while their template is being worked out, where they could disappear for a moment before.
+
+  Template conditions in `visibility`, `alert` and `default_if` still wait for a fresh answer, so an old value can't show a tab that should be hidden. The first load of the page hasn't changed: there are no earlier values to show yet. See [Templated fields](https://github.com/tempus2016/tabdeck-card/wiki/Feature-Templated-Fields). ([#254](https://github.com/tempus2016/tabdeck-card/pull/254), for [#253](https://github.com/tempus2016/tabdeck-card/issues/253))
+
+- **A badge icon waits until its badge has a value.** On a tab with a template `badge` and a `badge_icon` ("Badge icon" in the editor), the icon used to show as soon as the dashboard loaded, even when the template went on to give an empty result. With an occupancy badge, every room looked occupied for a moment. The icon now appears only once the badge has something to show. It also no longer shows when the template has an error, or while `hide_inactive_badge` hides an inactive badge. A tab with a `badge_icon` and no `badge` still always shows its icon. See [Badge icon](https://github.com/tempus2016/tabdeck-card/wiki/Badges#badge-icon-badge_icon). ([#256](https://github.com/tempus2016/tabdeck-card/pull/256), for [#255](https://github.com/tempus2016/tabdeck-card/issues/255))
+
+  ![Three tabs just after the page loads, before the badge templates have rendered: in 1.8.1 every tab shows a motion icon, in 1.8.2 none does](https://github.com/tempus2016/tabdeck-card/releases/download/v1.8.2/badge-icon-first-load.png)
+
+- **Child devices count in their parent device's area.** Since Home Assistant 2026.9, a child device with no area of its own, such as one outlet of a power strip, belongs to its parent's area. Tabdeck only looked at the device's own area, so those entities were missing from count badges with an `area`, from area and floor tabs that fill themselves, and from "Make tabs from rooms" in the editor. All three now include them. A child device with its own area stays in that one. See [Area, floor and label tabs](https://github.com/tempus2016/tabdeck-card/wiki/Feature-Dynamic-Tabs#area-floor-and-label-tabs-without-a-card-auto-content). ([#261](https://github.com/tempus2016/tabdeck-card/pull/261))
+
+- **The editor's icon buttons are compact again.** Home Assistant changed how the size of an icon button is set, so buttons in the visual editor, such as "Duplicate tab" and "Delete tab" in the tab list, had grown from 36 to 48 pixels. They are back to their intended size, and older Home Assistant versions keep the right size too. ([#262](https://github.com/tempus2016/tabdeck-card/pull/262))
+
+## Changed
+
+- **Dependencies updated.** For building only: vite 8.4.4 → 8.4.5 and TypeScript 7.0.2 → 7.1.2 ([#258](https://github.com/tempus2016/tabdeck-card/pull/258)). For the tests only: playwright 1.66.0 → 1.66.1 ([#259](https://github.com/tempus2016/tabdeck-card/pull/259)). For the GitHub workflows: action-gh-release 3.0.6 → 3.1.0 ([#257](https://github.com/tempus2016/tabdeck-card/pull/257)) and upload-pages-artifact 5.0.0 → 5.0.1 ([#260](https://github.com/tempus2016/tabdeck-card/pull/260)).
+
+## Upgrading
+
+- **Home Assistant Marketplace (HACS):** update Tabdeck and reload the browser.
+- **Manual install:** copy `tabdeck-card.js` and the new `tabdeck-card-editor-<hash>.js` from the release into the same folder, and delete the old `tabdeck-card-editor-<hash>.js`. The language files haven't changed since 1.8.0.
+
+One change can alter what an existing configuration shows: an area tab, a floor tab or a count badge with an `area` can now include entities from child devices. To keep a child device out, give it an area of its own in Home Assistant.
+
+No option was added, removed or renamed.
+
+**Full changelog:** https://github.com/tempus2016/tabdeck-card/compare/v1.8.1...v1.8.2
+
 ## v1.8.1 — 2026-12-26
 
 This release fixes one bug with two parts, both on a tab bar with more tabs than fit. The first tabs could be out of reach, whatever you scrolled with. And when you opened a tab that was off screen, the bar stayed where it was. Now every tab can be reached and the bar follows the open tab. There is nothing to change in your configuration.
